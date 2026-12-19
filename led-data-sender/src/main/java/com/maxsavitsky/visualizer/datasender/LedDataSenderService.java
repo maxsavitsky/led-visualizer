@@ -3,29 +3,26 @@ package com.maxsavitsky.visualizer.datasender;
 import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
 import com.lazydash.audio.visualizer.spectrum.core.model.FrequencyBar;
 import com.lazydash.audio.visualizer.spectrum.core.service.FrequencyBarsFFTService;
-import org.w3c.dom.ls.LSOutput;
 
 import java.io.IOException;
-import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.util.List;
-import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 public class LedDataSenderService {
 
-    private final Executor executor = Executors.newSingleThreadExecutor();
+    private static final String HOST = System.getProperty("led.host", "192.168.100.60");
+    private static final int PORT = Integer.getInteger("led.stream.port", 81);
+    private static final byte[] STOP = {0, 1, (byte) 254};
 
     public static final int DEFAULT_FPS = 30;
 
     private final int FPS;
 
     private boolean isPreviousDataWasEmpty = false;
-
-    private boolean isConnecting = false;
 
     private final FrequencyBarsFFTService frequencyBarsFFTService;
     private Socket socket;
@@ -48,42 +45,26 @@ public class LedDataSenderService {
     }
 
     public void start(){
-        executor.execute(()->{
-            try {
-                if(!isSocketSetManually)
-                    socket = createSocket();
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-            scheduledExecutorService.scheduleAtFixedRate(this::send, 1000, 1000 / FPS, TimeUnit.MILLISECONDS);
-        });
+        scheduledExecutorService.scheduleAtFixedRate(this::send, 1000, 1000 / FPS, TimeUnit.MILLISECONDS);
     }
 
-    public void stop(){
-        if(!isSocketSetManually && socket != null) {
-            try {
-                sendBytes(new byte[]{0, 1, (byte) 254});
-                socket.shutdownInput();
-                socket.shutdownOutput();
-                socket.close();
-            }catch (IOException e){
-                throw new RuntimeException(e);
-            }
-        }
+    public synchronized void stop(){
+        if (scheduledExecutorService.isShutdown()) return;
         scheduledExecutorService.shutdownNow();
+        if (isSocketSetManually) return;
+        try {
+            sendBytes(STOP);
+        } catch (IOException e) {
+            System.err.println("Could not stop LED visualization: " + e);
+        } finally {
+            closeSocket();
+        }
     }
 
-    private void send(){
+    private synchronized void send(){
+        if (scheduledExecutorService.isShutdown()) return;
         List<FrequencyBar> list = frequencyBarsFFTService.getFrequencyBarList();
-        if(list.isEmpty() || isConnecting)
-            return;
-        if(!isSocketSetManually && (!socket.isConnected() || socket.isClosed())) {
-            try {
-                socket = createSocket();
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        }
+        if(list.isEmpty()) return;
         int sz = Math.min(CoreConfig.ledCount, list.size());
         byte[] bytes = new byte[5 + sz];
         int len = bytes.length - 2;
@@ -108,39 +89,30 @@ public class LedDataSenderService {
             areAllEmpty &= bar.getHeightRatio() <= 0.02;
         }
         if (areAllEmpty && isPreviousDataWasEmpty) return; // just skip
-        isPreviousDataWasEmpty = areAllEmpty;
-        //LOGGER.info("Elapsed time {}", System.currentTimeMillis() - startTime);
-
-        sendBytes(bytes);
-    }
-
-    private void sendBytes(byte[] bytes) {
-        long startTime = System.currentTimeMillis();
-        //System.out.println(bytes.length);
         try {
-            OutputStream os = socket.getOutputStream();
-            os.write(bytes);
-        }catch (IOException e){
-            if(isSocketSetManually)
-                throw new RuntimeException(e);
-            else {
-                try {
-                    socket = createSocket();
-                } catch (IOException ex) {
-                    throw new RuntimeException(ex);
-                }
-            }
+            sendBytes(bytes);
+            isPreviousDataWasEmpty = areAllEmpty;
+        } catch (IOException e) {
+            if (isSocketSetManually) throw new RuntimeException(e);
+            closeSocket();
         }
-        //LOGGER.info("Elapsed time {}", System.currentTimeMillis() - startTime);
     }
 
-    private Socket createSocket() throws IOException {
-        isConnecting = true;
-        Socket s = new Socket();
-        s.setKeepAlive(true);
-        //s.setTcpNoDelay(true);
-        s.connect(new InetSocketAddress("192.168.100.90", 81));
-        isConnecting = false;
-        return s;
+    private void sendBytes(byte[] bytes) throws IOException {
+        if (socket == null) {
+            socket = new Socket();
+            socket.setKeepAlive(true);
+            socket.connect(new InetSocketAddress(HOST, PORT), 1500);
+        }
+        socket.getOutputStream().write(bytes);
+    }
+
+    private void closeSocket() {
+        if (socket == null) return;
+        try {
+            socket.close();
+        } catch (IOException ignored) {
+        }
+        socket = null;
     }
 }

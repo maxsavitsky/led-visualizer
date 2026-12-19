@@ -113,8 +113,8 @@ public class Main extends Application {
             CoreConfig.windowWidth = primaryStage.getWidth();
             configFilePersistence.persist(CoreConfig.class, "./application.properties");
             PluginSystem.getInstance().stopAllPlugins();
-            tarsosAudioEngine.stop();
             dataSenderService.stop();
+            tarsosAudioEngine.stop();
             animator.stop();
             Platform.exit();
 
