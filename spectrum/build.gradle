@@ -4,20 +4,21 @@
 
 plugins {
     id 'com.lazydash.audio.visualizer.java-conventions'
-    id 'org.openjfx.javafxplugin' version '0.0.13'
+    id 'org.openjfx.javafxplugin' version '0.1.0'
 }
 
-apply from: "https://resources.maxsavteam.com/gradle/copy-deps-into-jar.gradle"
-
 javafx {
-    version = "20"
+    version = "27.0.1.1"
     modules = [ 'javafx.controls', 'javafx.fxml' ]
 }
 
 jar {
     dependsOn(':led-data-sender:jar')
     dependsOn(':core:jar')
-    copyDeps()
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from {
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
     manifest {
         attributes("Main-Class": "com.lazydash.audio.visualizer.spectrum.Main")
     }

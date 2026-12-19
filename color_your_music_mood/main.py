@@ -12,7 +12,6 @@ from pyAudioAnalysis.MidTermFeatures import mid_feature_extraction as mF
 from pyAudioAnalysis import audioTrainTest as aT
 import datetime
 import signal
-import pyaudio
 import struct
 import cv2
 import color_map_2d
@@ -24,7 +23,6 @@ global fs
 global all_data
 global outstr
 fs = 8000
-FORMAT = pyaudio.paInt16
 
 """
 Load 2D image of the valence-arousal representation and define coordinates
@@ -83,9 +81,6 @@ def record_audio(block_size, entry_point, fs=8000):
 
     # initialize recording process
     mid_buf_size = int(fs * block_size)
-    #pa = pyaudio.PyAudio()
-    #stream = pa.open(format=FORMAT, channels=1, rate=fs,
-    #                 input=True, frames_per_buffer=mid_buf_size)
 
     mid_buf = []
     count = 0
@@ -106,7 +101,6 @@ def record_audio(block_size, entry_point, fs=8000):
         aT.load_model("valence")
 
     while 1:
-        #block = stream.read(mid_buf_size)
         block = entry_point.getReader().read(mid_buf_size)
         count_b = len(block) / 2
         format = "%dh" % (count_b)

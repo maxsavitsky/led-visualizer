@@ -12,6 +12,7 @@
 
 # Package Files #
 *.jar
+!gradle/wrapper/gradle-wrapper.jar
 *.war
 *.nar
 *.ear
@@ -42,3 +43,4 @@ application.properties
 /buildSrc/build/
 /.gradle/
 /spectrum/build/
+/build/
