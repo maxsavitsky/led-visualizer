@@ -13,6 +13,7 @@ import javax.sound.sampled.AudioSystem;
 import java.io.*;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.SocketException;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 
@@ -28,14 +29,18 @@ public class TarsosAudioEngine {
 
     private final CountDownLatch countDownLatch = new CountDownLatch(1);
 
-    private PipedInputStream splittedInputStream = null;
+    private PipedOutputStream moodOutput;
 
     public CountDownLatch getCountDownLatch() {
         return countDownLatch;
     }
 
     public void setSplittedInputStream(PipedInputStream splittedInputStream) {
-        this.splittedInputStream = splittedInputStream;
+        try {
+            moodOutput = new PipedOutputStream(splittedInputStream);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot connect mood recognition stream", e);
+        }
     }
 
     public void start(boolean isNativeReceive){
@@ -54,8 +59,9 @@ public class TarsosAudioEngine {
                     }
                 }
             } catch (IOException e) {
-                LOGGER.error("", e);
-                throw new RuntimeException(e);
+                if (serverSocket == null || !serverSocket.isClosed()) {
+                    LOGGER.error("Audio listener failed", e);
+                }
             }
             LOGGER.info("Audio thread stopping");
         }, "Audio dispatching");
@@ -63,25 +69,37 @@ public class TarsosAudioEngine {
         audioThread.start();
     }
 
-    private AudioInputStream getAudioInputStream(boolean isNativeReceive, InputStream is) throws IOException {
-        InputStream sourceInputStream = isNativeReceive ? is : new NetworkInputStream(is);
-        InputStream inputStream;
-        if (splittedInputStream == null) {
-            inputStream = sourceInputStream;
-        } else {
-            inputStream = new TeeInputStream(sourceInputStream, new PipedOutputStream(splittedInputStream));
+    AudioInputStream getAudioInputStream(boolean isNativeReceive, InputStream is) throws IOException {
+        // Treat a TCP reset as EOF so the dispatcher can finish and accept the next source.
+        InputStream socketStream = new FilterInputStream(is) {
+            @Override
+            public int read(byte[] bytes, int offset, int length) throws IOException {
+                try {
+                    return super.read(bytes, offset, length);
+                } catch (SocketException e) {
+                    LOGGER.info("Audio source disconnected: {}", e.getMessage());
+                    return -1;
+                }
+            }
+        };
+        InputStream inputStream = isNativeReceive ? socketStream : new NetworkInputStream(socketStream);
+        if (moodOutput != null) {
+            // The same Python reader spans all audio connections.
+            inputStream = new TeeInputStream(inputStream, moodOutput, false);
         }
         return new AudioInputStream(inputStream, getAudioFormat(), AudioSystem.NOT_SPECIFIED);
     }
 
     public void stop() {
         try {
-            coreAudioEngine.stop();
             try {
                 if (serverSocket != null)
                     serverSocket.close();
+                coreAudioEngine.stop();
                 if(currentSocket != null)
                     currentSocket.close();
+                if (moodOutput != null)
+                    moodOutput.close();
             }catch (IOException e){
                 LOGGER.error("failed to close server socket", e);
             }
