@@ -1,10 +1,11 @@
 // Both modules must pass verification before the first upload.
-def requestedVersion = providers.gradleProperty('libraryVersion').getOrElse('1.1.0-SNAPSHOT')
+ext.sharedVersion = providers.gradleProperty('libraryVersion').getOrElse('1.1.0-SNAPSHOT')
+def requestedVersion = sharedVersion
 def snapshot = requestedVersion.endsWith('-SNAPSHOT')
 def publishTask = snapshot ? 'publishSnapshot' : 'publishRelease'
 
 tasks.register('verifyPublication') {
-    dependsOn ':core:check', ':led-data-sender:check'
+    dependsOn ':core:check', ':led-data-sender:check', ':spectrum:check'
     doLast {
         if (!gradle.startParameter.taskNames.any { it == publishTask || it == ':' + publishTask }) {
             throw new GradleException("Use ./gradlew $publishTask for $requestedVersion")

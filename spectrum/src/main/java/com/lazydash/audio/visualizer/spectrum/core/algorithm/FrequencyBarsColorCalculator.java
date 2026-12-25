@@ -41,6 +41,7 @@ public class FrequencyBarsColorCalculator implements Function<FrequencyBar, BarC
 
     @Override
     public BarColor apply(FrequencyBar bar) {
+        if (CoreConfig.barsColorMode == 0) return BarColor.forHeight(bar);
         Color color = getColorForFrequencyBar(bar);
         return new BarColor(color.getHue(), color.getSaturation(), color.getBrightness(), color.getOpacity());
     }

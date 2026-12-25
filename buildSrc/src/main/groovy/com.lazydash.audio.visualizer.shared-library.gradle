@@ -8,7 +8,7 @@ tasks.withType(JavaCompile).configureEach {
     options.release = 21
 }
 
-version = providers.gradleProperty('libraryVersion').getOrElse('1.1.0-SNAPSHOT')
+version = rootProject.sharedVersion
 if (!(version ==~ /\d+\.\d+\.\d+(-SNAPSHOT)?/)) {
     throw new GradleException('Expected libraryVersion X.Y.Z or X.Y.Z-SNAPSHOT')
 }

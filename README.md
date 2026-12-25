@@ -34,3 +34,44 @@ Run the following command from the repository root in PowerShell.
 ```powershell
 java --module-path "$env:JAVAFX_HOME/lib" --add-modules "javafx.controls,javafx.fxml" "--enable-native-access=javafx.graphics,ALL-UNNAMED" "-Djava.library.path=./dll" -jar spectrum/build/libs/spectrum.jar
 ```
+
+## Publishing the shared libraries
+
+Use JDK 25 and the wrapper. Both libraries target Java 21. Android consumes
+`com.maxsavitsky.visualizer:data-sender`, which depends on
+`com.lazydash.audio.visualizer:core` at the same version.
+
+Keep the token names and secrets in the user's `~/.gradle/gradle.properties`
+(outside the checkout). Only the pair for the selected channel is needed.
+
+```properties
+reposiliteSnapshotsUsername=
+reposiliteSnapshotsPassword=
+reposiliteReleasesUsername=
+reposiliteReleasesPassword=
+```
+
+For CI use Gradle's `ORG_GRADLE_PROJECT_` prefix on these property names.
+Do not pass secrets on the command line. Normal builds and local publication
+need no credentials.
+
+```bash
+./gradlew --max-workers=2 build
+./gradlew --max-workers=2 publishSnapshot
+# Example only. Choose a new unused version for every release.
+./gradlew --max-workers=2 publishRelease -PlibraryVersion=1.1.1
+```
+
+On Windows use `.\gradlew.bat`. The default version is
+`1.1.0-SNAPSHOT`. To test the next series set e.g.
+`-PlibraryVersion=1.1.1-SNAPSHOT` and update the snapshot version in Android.
+Use `publishSnapshot` only for snapshots and `publishRelease` only for stable versions.
+Each task checks all modules and uploads core before data-sender to
+`https://repo.maxsavteam.com/snapshots/` or `https://repo.maxsavteam.com/releases/`.
+The artifacts include the binary, sources, Javadoc, POM and Gradle metadata.
+Verify both POMs and run the Android build against the remote repository.
+
+The release task checks both paths for existing files before uploading.
+This check is not atomic. Serialize releases and disable overwriting on the
+server. If a partial release exists, keep it and publish the pair under a fresh
+version. Keep Android on the previous stable version until both uploads succeed.

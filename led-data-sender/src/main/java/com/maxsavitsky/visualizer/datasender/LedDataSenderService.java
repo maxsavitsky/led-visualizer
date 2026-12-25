@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -20,9 +21,15 @@ public class LedDataSenderService {
 
     public static final int DEFAULT_FPS = 30;
 
-    private final int FPS;
+    private final int fps;
+    private final InetSocketAddress endpoint;
+    private final Consumer<Boolean> connectionChanged;
+    private Boolean connected;
+    private long retryAt;
+    private boolean stopWritten;
+    private final ScheduledExecutorService watchdog = Executors.newSingleThreadScheduledExecutor();
 
-    private boolean isPreviousDataWasEmpty = false;
+    private boolean previousSilent;
 
     private final FrequencyBarsFFTService frequencyBarsFFTService;
     private Socket socket;
@@ -35,40 +42,65 @@ public class LedDataSenderService {
     }
 
     public LedDataSenderService(FrequencyBarsFFTService frequencyBarsFFTService, int fps) {
-        this.frequencyBarsFFTService = frequencyBarsFFTService;
-        this.FPS = fps;
+        this(frequencyBarsFFTService, fps, new InetSocketAddress(HOST, PORT), ignored -> {});
     }
 
+    public LedDataSenderService(FrequencyBarsFFTService service, int fps,
+                                InetSocketAddress endpoint, Consumer<Boolean> connectionChanged) {
+        if (fps < 1 || fps > 1000) throw new IllegalArgumentException("Invalid frame rate");
+        if (endpoint.getPort() == 80) throw new IllegalArgumentException("Control port cannot stream");
+        this.frequencyBarsFFTService = service;
+        this.fps = fps;
+        this.endpoint = endpoint;
+        this.connectionChanged = connectionChanged;
+    }
+
+    @Deprecated
     public void setSocket(Socket socket){
+        if (socket.getPort() == 80) throw new IllegalArgumentException("Control port cannot stream");
         this.socket = socket;
         isSocketSetManually = true;
     }
 
     public void start(){
-        scheduledExecutorService.scheduleAtFixedRate(this::send, 1000, 1000 / FPS, TimeUnit.MILLISECONDS);
+        scheduledExecutorService.scheduleAtFixedRate(this::send, 1000, 1000 / fps, TimeUnit.MILLISECONDS);
     }
 
-    public synchronized void stop(){
-        if (scheduledExecutorService.isShutdown()) return;
+    public void stop() {
+        if (!stopAndReport()) System.err.println("Could not write LED visualization stop");
+    }
+
+    /** Blocks until the stop was written or failed. The protocol has no acknowledgement. */
+    public synchronized boolean stopAndReport() {
+        if (scheduledExecutorService.isShutdown()) return stopWritten;
         scheduledExecutorService.shutdownNow();
-        if (isSocketSetManually) return;
         try {
-            sendBytes(STOP);
+            if (!isSocketSetManually && connected != null) sendBytes(STOP);
+            stopWritten = true;
         } catch (IOException e) {
-            System.err.println("Could not stop LED visualization: " + e);
+            stopWritten = false;
         } finally {
-            closeSocket();
+            if (!isSocketSetManually) closeSocket();
+            watchdog.shutdownNow();
+        }
+        return stopWritten;
+    }
+
+    private void updateConnection(boolean value) {
+        if (connected == null || connected != value) {
+            connected = value;
+            connectionChanged.accept(value);
         }
     }
 
     private synchronized void send(){
         if (scheduledExecutorService.isShutdown()) return;
+        if (Boolean.FALSE.equals(connected) && System.nanoTime() - retryAt < 0) return;
         List<FrequencyBar> list = frequencyBarsFFTService.getFrequencyBarList();
         if(list.isEmpty()) return;
         int sz = Math.min(CoreConfig.ledCount, list.size());
         byte[] bytes = new byte[5 + sz];
         int len = bytes.length - 2;
-        //LOGGER.info(String.valueOf(len));
         bytes[0] = (byte) (len >> 8);
         bytes[1] = (byte) (len & 0xFF);
         bytes[2] = (byte) CoreConfig.barsColorMode; // color mode
@@ -88,13 +120,16 @@ public class LedDataSenderService {
             bytes[5 + i] = value;
             areAllEmpty &= bar.getHeightRatio() <= 0.02;
         }
-        if (areAllEmpty && isPreviousDataWasEmpty) return; // just skip
+        if (areAllEmpty && previousSilent) return; // just skip
         try {
             sendBytes(bytes);
-            isPreviousDataWasEmpty = areAllEmpty;
+            previousSilent = areAllEmpty;
+            updateConnection(true);
         } catch (IOException e) {
             if (isSocketSetManually) throw new RuntimeException(e);
             closeSocket();
+            retryAt = System.nanoTime() + TimeUnit.SECONDS.toNanos(1);
+            updateConnection(false);
         }
     }
 
@@ -102,9 +137,26 @@ public class LedDataSenderService {
         if (socket == null) {
             socket = new Socket();
             socket.setKeepAlive(true);
-            socket.connect(new InetSocketAddress(HOST, PORT), 1500);
+            socket.connect(endpoint, 1500);
+            socket.setTcpNoDelay(true);
         }
-        socket.getOutputStream().write(bytes);
+        if (isSocketSetManually) {
+            socket.getOutputStream().write(bytes);
+            return;
+        }
+        Socket current = socket;
+        // SO_TIMEOUT only bounds reads. Close a stalled write from another thread.
+        var timeout = watchdog.schedule(() -> {
+            try {
+                current.close();
+            } catch (IOException ignored) {
+            }
+        }, 1500, TimeUnit.MILLISECONDS);
+        try {
+            current.getOutputStream().write(bytes);
+        } finally {
+            timeout.cancel(false);
+        }
     }
 
     private void closeSocket() {

@@ -33,7 +33,7 @@ public class FrequencyBarsFFTService implements FFTListener {
     private FFTTimeFilter fftTimeFilter = new FFTTimeFilter();
     private BarsHeightCalculator barsHeightCalculator = new BarsHeightCalculator();
 
-    private List<FrequencyBar> frequencyBars = new ArrayList<>();
+    private volatile List<FrequencyBar> frequencyBars = new ArrayList<>();
 
     private final Function<FrequencyBar, BarColor> barsColorCalculator;
 

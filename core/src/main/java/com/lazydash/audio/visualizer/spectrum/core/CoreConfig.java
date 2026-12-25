@@ -6,7 +6,7 @@ public class CoreConfig {
     public static int audioWindowNumber = 3;
 
     // Spectral View
-    public static int signalAmplification = 120;
+    public static volatile int signalAmplification = 120;
     public static int signalThreshold = -34;
     public static String maxLevel = "RMS";
     public static String weight = "dBB";
@@ -27,7 +27,7 @@ public class CoreConfig {
     // bar acceleration
     public static int millisToZero = 400;
     public static int accelerationFactor = 4;
-    public static int timeFilterSize = 2;
+    public static volatile int timeFilterSize = 2;
     public static String smoothnessType = "WMA";
 
     // window
@@ -36,4 +36,16 @@ public class CoreConfig {
 
     public static final int MAX_LED_COUNT = 284;
     public static int ledCount = 284;
+
+    /** FFT settings from the 284-LED Windows installation. Apply before starting audio. */
+    public static void useStripSpectrum() {
+        barsColorMode = 0;
+        octave = 34;
+        signalThreshold = -37;
+        signalAmplification = 120;
+        timeFilterSize = 4;
+        maxBarHeight = 323;
+        barGap = 0;
+        ledCount = MAX_LED_COUNT;
+    }
 }
