@@ -3,9 +3,44 @@ plugins {
     id 'maven-publish'
 }
 
-version = '1.1.0-SNAPSHOT'
-
 // Gradle runs on JDK 25. Android consumes Java 21 classes and variant metadata.
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
+}
+
+version = providers.gradleProperty('libraryVersion').getOrElse('1.1.0-SNAPSHOT')
+if (!(version ==~ /\d+\.\d+\.\d+(-SNAPSHOT)?/)) {
+    throw new GradleException('Expected libraryVersion X.Y.Z or X.Y.Z-SNAPSHOT')
+}
+def snapshot = version.endsWith('-SNAPSHOT')
+def channel = snapshot ? 'snapshots' : 'releases'
+def moduleId = project.name == 'led-data-sender' ? 'data-sender' : project.name
+
+java {
+    withSourcesJar()
+    withJavadocJar()
+}
+
+publishing {
+    publications {
+        library(MavenPublication) {
+            from components.java
+            artifactId = moduleId
+        }
+    }
+    repositories {
+        maven {
+            name = 'reposilite' + channel.capitalize()
+            url = uri("https://repo.maxsavteam.com/${channel}/")
+            credentials(PasswordCredentials)
+            authentication {
+                basic(BasicAuthentication)
+            }
+        }
+    }
+}
+
+tasks.withType(PublishToMavenRepository).configureEach {
+    dependsOn rootProject.tasks.named('verifyPublication')
+    if (moduleId == 'data-sender') dependsOn ':core:publish'
 }

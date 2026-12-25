@@ -1,0 +1,48 @@
+// Both modules must pass verification before the first upload.
+def requestedVersion = providers.gradleProperty('libraryVersion').getOrElse('1.1.0-SNAPSHOT')
+def snapshot = requestedVersion.endsWith('-SNAPSHOT')
+def publishTask = snapshot ? 'publishSnapshot' : 'publishRelease'
+
+tasks.register('verifyPublication') {
+    dependsOn ':core:check', ':led-data-sender:check'
+    doLast {
+        if (!gradle.startParameter.taskNames.any { it == publishTask || it == ':' + publishTask }) {
+            throw new GradleException("Use ./gradlew $publishTask for $requestedVersion")
+        }
+        def prefix = snapshot ? 'reposiliteSnapshots' : 'reposiliteReleases'
+        ['Username', 'Password'].each { field ->
+            if (!providers.gradleProperty(prefix + field).orNull?.trim()) {
+                throw new GradleException("Missing ${prefix}${field} in Gradle user properties")
+            }
+        }
+        if (!snapshot) {
+            for (def path in ['com/lazydash/audio/visualizer/core', 'com/maxsavitsky/visualizer/data-sender']) {
+                def id = path.tokenize('/').last()
+                for (def ext in ['pom', 'jar', 'module']) {
+                    def file = "${path}/${requestedVersion}/${id}-${requestedVersion}.${ext}"
+                    def request = new URI("https://repo.maxsavteam.com/releases/$file").toURL().openConnection()
+                    request.requestMethod = 'HEAD'
+                    request.connectTimeout = request.readTimeout = 10000
+                    try {
+                        if (request.responseCode != 404) {
+                            throw new GradleException("Refusing release: $file returned HTTP ${request.responseCode}")
+                        }
+                    } finally {
+                        request.disconnect()
+                    }
+                }
+            }
+        }
+    }
+}
+
+['publishSnapshot', 'publishRelease'].each { action ->
+    tasks.register(action) {
+        group = 'publishing'
+        if (action == publishTask) {
+            dependsOn ':led-data-sender:publish'
+        } else {
+            doLast { throw new GradleException("Wrong channel for $requestedVersion. Set -PlibraryVersion=X.Y.Z for releases.") }
+        }
+    }
+}
