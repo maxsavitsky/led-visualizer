@@ -2,7 +2,7 @@
 Visualizer is a real time application that takes the input sound from the pc and processed it through an FFT in order to display a spectrum representation of the sound.
 
 ## Requirements
-Install JDK 27 and make sure both `java -version` and `javac -version` report 27.
+Install JDK 25 and make sure both `java -version` and `javac -version` report 25.
 The Gradle wrapper downloads Gradle 9.9.4. The build resolves JavaFX 27.0.1.1 automatically.
 
 ## Audio Setup
