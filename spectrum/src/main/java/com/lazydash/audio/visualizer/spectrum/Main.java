@@ -89,7 +89,7 @@ public class Main extends Application {
         PluginSystem.getInstance().registerAllFffPlugins(tarsosAudioEngine);
 
         wireSettingsStage(settingsStage, scene);
-        wirePrimaryStage(stage, configFilePersistence, tarsosAudioEngine, dataSenderService, spectralAnimator);
+        wirePrimaryStage(stage, configFilePersistence, tarsosAudioEngine, dataSenderService, spectralAnimator, moodRecognition);
 
         // run
         stage.show();
@@ -107,7 +107,7 @@ public class Main extends Application {
         });
     }
 
-    private void wirePrimaryStage(Stage primaryStage, ConfigFilePersistence configFilePersistence, TarsosAudioEngine tarsosAudioEngine, LedDataSenderService dataSenderService, SpectralAnimator animator) {
+    private void wirePrimaryStage(Stage primaryStage, ConfigFilePersistence configFilePersistence, TarsosAudioEngine tarsosAudioEngine, LedDataSenderService dataSenderService, SpectralAnimator animator, MusicMoodRecognition moodRecognition) {
         primaryStage.setOnCloseRequest(event -> {
             CoreConfig.windowHeight = primaryStage.getHeight();
             CoreConfig.windowWidth = primaryStage.getWidth();
@@ -115,6 +115,7 @@ public class Main extends Application {
             PluginSystem.getInstance().stopAllPlugins();
             dataSenderService.stop();
             tarsosAudioEngine.stop();
+            moodRecognition.stop();
             animator.stop();
             Platform.exit();
 

@@ -100,8 +100,11 @@ def record_audio(block_size, entry_point, fs=8000):
      mt_win_va, mt_step_va, st_win_va, st_step_va, _] = \
         aT.load_model("valence")
 
-    while 1:
-        block = entry_point.getReader().read(mid_buf_size)
+    reader = entry_point.getReader()
+    while True:
+        block = reader.read(mid_buf_size)
+        if not block:
+            break
         count_b = len(block) / 2
         format = "%dh" % (count_b)
         shorts = struct.unpack(format, block)
@@ -210,4 +213,7 @@ if __name__ == "__main__":
         print("Warning! Segment classifiers have been trained on 8KHz samples."
               " Therefore results will be not optimal. ")
     gateway = JavaGateway()
-    record_audio(args.blocksize, gateway.entry_point, fs)
+    try:
+        record_audio(args.blocksize, gateway.entry_point, fs)
+    finally:
+        gateway.close()

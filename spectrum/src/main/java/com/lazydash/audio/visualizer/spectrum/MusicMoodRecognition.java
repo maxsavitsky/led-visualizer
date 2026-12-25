@@ -4,7 +4,6 @@ import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
 import com.lazydash.audio.visualizer.spectrum.core.TarsosAudioEngine;
 import com.lazydash.audio.visualizer.spectrum.core.algorithm.FrequencyBarsColorCalculator;
 import javafx.scene.paint.Color;
-import org.apache.commons.io.input.TeeInputStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import py4j.GatewayServer;
@@ -14,8 +13,8 @@ import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.PipedInputStream;
+import java.util.concurrent.TimeUnit;
 
 public class MusicMoodRecognition {
 
@@ -56,35 +55,57 @@ public class MusicMoodRecognition {
         return CoreConfig.barsColorMode == 1 && CoreConfig.showColorMapWindow;
     }
 
+    private final Thread worker = new Thread(this::run, "Mood recognition");
+
     public void start() {
-        new Thread(this::run).start();
+        worker.start();
+    }
+
+    public void stop() {
+        worker.interrupt();
     }
 
     private void run() {
-        GatewayServer server = new GatewayServer(this);
-        server.start();
-
         LOGGER.info("Waiting for stream...");
         try {
             tarsosAudioEngine.getCountDownLatch().await();
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
+        } catch (InterruptedException stoppedBeforeAudio) {
+            return;
         }
 
-        LOGGER.info("Starting python process");
-
-        ProcessBuilder builder = new ProcessBuilder();
-        builder.directory(new File("color_your_music_mood"));
-        builder.command("python", "main.py");
-        builder.redirectError(ProcessBuilder.Redirect.INHERIT);
+        GatewayServer server = new GatewayServer(this);
+        server.start();
         try {
-            builder.start();
+            if (Thread.currentThread().isInterrupted()) {
+                return;
+            }
+            Process python = new ProcessBuilder("python", "main.py")
+                    .directory(new File("color_your_music_mood"))
+                    .redirectOutput(ProcessBuilder.Redirect.INHERIT)
+                    .redirectError(ProcessBuilder.Redirect.INHERIT)
+                    .start();
+            try {
+                LOGGER.info("Mood recognition exited with code {}", python.waitFor());
+            } catch (InterruptedException stopping) {
+                // Keep Py4J available while Python reads EOF and closes its connection.
+                try {
+                    if (!python.waitFor(3, TimeUnit.SECONDS)) {
+                        LOGGER.warn("Mood recognition did not exit after audio stopped");
+                        python.destroyForcibly();
+                    }
+                } catch (InterruptedException interrupted) {
+                    python.destroyForcibly();
+                    Thread.currentThread().interrupt();
+                }
+            }
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            LOGGER.error("Cannot start mood recognition", e);
+        } finally {
+            server.shutdown();
         }
     }
 
-    private static class Reader {
+    static class Reader {
 
         private final AudioInputStream stream;
 
@@ -94,9 +115,7 @@ public class MusicMoodRecognition {
 
         public byte[] read(int frames) throws IOException {
             int bytesCount = frames * stream.getFormat().getFrameSize();
-            byte[] bytes = new byte[bytesCount];
-            stream.read(bytes);
-            return bytes;
+            return stream.readNBytes(bytesCount);
         }
 
     }
