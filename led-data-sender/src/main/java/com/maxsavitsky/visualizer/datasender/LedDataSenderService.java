@@ -4,14 +4,18 @@ import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
 import com.lazydash.audio.visualizer.spectrum.core.model.FrequencyBar;
 import com.lazydash.audio.visualizer.spectrum.core.service.FrequencyBarsFFTService;
 
+import java.io.DataInputStream;
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.net.ProtocolException;
 import java.net.Socket;
 import java.util.List;
-import java.util.function.Consumer;
+import java.util.Objects;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class LedDataSenderService {
 
@@ -30,12 +34,44 @@ public class LedDataSenderService {
     private final ScheduledExecutorService watchdog = Executors.newSingleThreadScheduledExecutor();
 
     private boolean previousSilent;
+    private Supplier<byte[]> rgbSource;
+    private boolean rgbNegotiated;
+    private long rgbResumeAt;
+    private int sequence;
+    private boolean sentFrame;
+    private static final byte[] STATUS = {0, 1, (byte) 0xfc};
 
     private final FrequencyBarsFFTService frequencyBarsFFTService;
     private Socket socket;
     private boolean isSocketSetManually = false;
 
     private final ScheduledExecutorService scheduledExecutorService = Executors.newSingleThreadScheduledExecutor();
+
+    /** Supply 284 RGB triples in strip order, or null to skip a tick. */
+    public synchronized void useRgb(Supplier<byte[]> source) {
+        rgbSource = Objects.requireNonNull(source);
+        previousSilent = false;
+    }
+
+    /** Resume the original height/mood encoder on the same connection. */
+    public synchronized void useSpectrum() {
+        rgbSource = null;
+        previousSilent = false;
+    }
+
+    static byte[] rgbPacket(byte[] rgb, int number) {
+        if (rgb.length != CoreConfig.MAX_LED_COUNT * 3)
+            throw new IllegalArgumentException("Expected 284 RGB triples");
+        byte[] packet = new byte[5 + rgb.length];
+        int length = packet.length - 2;
+        packet[0] = (byte) (length >>> 8);
+        packet[1] = (byte) length;
+        packet[2] = 2;
+        packet[3] = (byte) (number >>> 8);
+        packet[4] = (byte) number;
+        System.arraycopy(rgb, 0, packet, 5, rgb.length);
+        return packet;
+    }
 
     public LedDataSenderService(FrequencyBarsFFTService frequencyBarsFFTService){
         this(frequencyBarsFFTService, DEFAULT_FPS);
@@ -75,7 +111,8 @@ public class LedDataSenderService {
         if (scheduledExecutorService.isShutdown()) return stopWritten;
         scheduledExecutorService.shutdownNow();
         try {
-            if (!isSocketSetManually && connected != null) sendBytes(STOP);
+            if (!isSocketSetManually && sentFrame) sendBytes(STOP);
+            if (!sentFrame && Boolean.FALSE.equals(connected)) return false;
             stopWritten = true;
         } catch (IOException e) {
             stopWritten = false;
@@ -96,40 +133,93 @@ public class LedDataSenderService {
     private synchronized void send(){
         if (scheduledExecutorService.isShutdown()) return;
         if (Boolean.FALSE.equals(connected) && System.nanoTime() - retryAt < 0) return;
-        List<FrequencyBar> list = frequencyBarsFFTService.getFrequencyBarList();
-        if(list.isEmpty()) return;
-        int sz = Math.min(CoreConfig.ledCount, list.size());
-        byte[] bytes = new byte[5 + sz];
-        int len = bytes.length - 2;
-        bytes[0] = (byte) (len >> 8);
-        bytes[1] = (byte) (len & 0xFF);
-        bytes[2] = (byte) CoreConfig.barsColorMode; // color mode
-        // args
-        bytes[3] = (byte) (255 * (CoreConfig.barsColorMode == 0 ? 0 : list.get(0).getColorHue() / 360)); // hue
-        bytes[4] = (byte) (255 * (CoreConfig.barsColorMode == 0 ? 1.0 : list.get(0).getColorSaturation())); // saturation
-        boolean areAllEmpty = true;
-        for(int i = 0; i < sz; i++){
-            var bar = list.get(i);
-            byte value = 0;
-            if (CoreConfig.barsColorMode == 0) {
-                var hueVal = bar.getColorHue() / 360.0;
-                value = (byte) (hueVal * 255);
-            } else if (CoreConfig.barsColorMode == 1) {
-                value = (byte) (bar.getHeightRatio() * 255);
-            }
-            bytes[5 + i] = value;
-            areAllEmpty &= bar.getHeightRatio() <= 0.02;
-        }
-        if (areAllEmpty && previousSilent) return; // just skip
         try {
-            sendBytes(bytes);
-            previousSilent = areAllEmpty;
+            if (rgbSource != null) {
+                // Fixed-rate tasks can run back-to-back after a slow connect or write.
+                long started = System.nanoTime();
+                if (rgbResumeAt != 0 && started - rgbResumeAt < 0) return;
+                byte[] rgb = rgbSource.get();
+                if (rgb == null) return;
+                // A malformed frame must not cancel future scheduled ticks.
+                if (rgb.length != CoreConfig.MAX_LED_COUNT * 3) {
+                    updateConnection(false);
+                    return;
+                }
+                byte[] packet = rgbPacket(rgb, sequence);
+                if (!rgbNegotiated) {
+                    readStatus();
+                    rgbNegotiated = true;
+                }
+                sendBytes(packet);
+                sequence = (sequence + 1) & 0xffff;
+                long interval = TimeUnit.MILLISECONDS.toNanos(1000 / fps);
+                long finished = System.nanoTime();
+                rgbResumeAt = (finished - started >= interval ? finished : started) + interval / 2;
+            } else if (!sendSpectrum()) {
+                return;
+            }
+            sentFrame = true;
             updateConnection(true);
         } catch (IOException e) {
             if (isSocketSetManually) throw new RuntimeException(e);
             closeSocket();
             retryAt = System.nanoTime() + TimeUnit.SECONDS.toNanos(1);
             updateConnection(false);
+        }
+    }
+
+    private boolean sendSpectrum() throws IOException {
+        List<FrequencyBar> list = frequencyBarsFFTService.getFrequencyBarList();
+        int mode = CoreConfig.barsColorMode;
+        if (list.isEmpty() || (mode != 0 && mode != 1)) return false;
+        int count = Math.min(CoreConfig.ledCount, list.size());
+        byte[] bytes = new byte[5 + count];
+        int length = bytes.length - 2;
+        bytes[0] = (byte) (length >>> 8);
+        bytes[1] = (byte) length;
+        bytes[2] = (byte) mode;
+        bytes[3] = mode == 0 ? 0 : (byte) (255 * (list.get(0).getColorHue() / 360));
+        bytes[4] = mode == 0 ? (byte) 255 : (byte) (255 * list.get(0).getColorSaturation());
+        boolean silent = true;
+        for (int i = 0; i < count; i++) {
+            var bar = list.get(i);
+            bytes[5 + i] = (byte) ((mode == 0 ? bar.getColorHue() / 360.0 : bar.getHeightRatio()) * 255);
+            silent &= bar.getHeightRatio() <= 0.02;
+        }
+        if (silent && previousSilent) return false;
+        sendBytes(bytes);
+        previousSilent = silent;
+        return true;
+    }
+
+    /** Optional diagnostic barrier on the current socket. Returns -1 before RGB. */
+    public synchronized int lastProcessedRgb() throws IOException {
+        if (socket == null || !rgbNegotiated) return -1;
+        try {
+            return readStatus();
+        } catch (IOException e) {
+            if (!isSocketSetManually) {
+                closeSocket();
+                updateConnection(false);
+            }
+            throw e;
+        }
+    }
+
+    private int readStatus() throws IOException {
+        sendBytes(STATUS);
+        int timeout = socket.getSoTimeout();
+        try {
+            socket.setSoTimeout(1500);
+            DataInputStream input = new DataInputStream(socket.getInputStream());
+            if (input.readUnsignedShort() != 4 || input.readUnsignedByte() != 2)
+                throw new ProtocolException("Expected RGB888 status");
+            int valid = input.readUnsignedByte();
+            if (valid > 1) throw new ProtocolException("Invalid RGB888 status");
+            int number = input.readUnsignedShort();
+            return valid == 0 ? -1 : number;
+        } finally {
+            socket.setSoTimeout(timeout);
         }
     }
 
@@ -166,5 +256,6 @@ public class LedDataSenderService {
         } catch (IOException ignored) {
         }
         socket = null;
+        rgbNegotiated = false;
     }
 }
