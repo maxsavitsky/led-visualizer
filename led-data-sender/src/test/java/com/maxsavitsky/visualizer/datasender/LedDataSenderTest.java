@@ -68,4 +68,113 @@ class LedDataSenderTest {
             }
         }
     }
+
+    @Test
+    void fullRgbOnlyAndBigEndianSequence() {
+        assertThrows(IllegalArgumentException.class, () -> LedDataSenderService.rgbPacket(new byte[851], 1));
+        assertThrows(IllegalArgumentException.class, () -> LedDataSenderService.rgbPacket(new byte[853], 1));
+        var payload = new byte[852];
+        payload[851] = -1;
+        var packet = LedDataSenderService.rgbPacket(payload, 0x1234);
+        assertEquals(857, packet.length);
+        assertArrayEquals(new byte[]{3, 87, 2, 18, 52}, java.util.Arrays.copyOf(packet, 5));
+        assertEquals(-1, packet[856]);
+        assertArrayEquals(new byte[]{3, 87, 2, 0, 0},
+                java.util.Arrays.copyOf(LedDataSenderService.rgbPacket(payload, 65536), 5));
+    }
+
+    @Test
+    void rgbReprobesAfterResetAndKeepsSequence() throws Exception {
+        try (var server = new ServerSocket(0)) {
+            server.setSoTimeout(5000);
+            var events = new LinkedBlockingQueue<Boolean>();
+            var sender = new LedDataSenderService(new FrequencyBarsFFTService(), 30,
+                    new InetSocketAddress("127.0.0.1", server.getLocalPort()), events::add);
+            byte[] rgb = new byte[852];
+            rgb[0] = 17;
+            sender.useRgb(() -> rgb);
+            sender.start();
+            try {
+                for (int i = 0; i < 2; i++) {
+                    try (var peer = server.accept()) {
+                        peer.setSoTimeout(3000);
+                        var input = new DataInputStream(peer.getInputStream());
+                        assertArrayEquals(new byte[]{0, 1, -4}, input.readNBytes(3));
+                        peer.getOutputStream().write(new byte[]{0, 4, 2, 0, 0, 0});
+                        assertEquals(855, input.readUnsignedShort());
+                        assertEquals(2, input.readUnsignedByte());
+                        int number = input.readUnsignedShort();
+                        if (i == 0) assertEquals(0, number);
+                        else assertTrue(number > 0);
+                        assertArrayEquals(rgb, input.readNBytes(852));
+                        assertEquals(true, events.poll(2, TimeUnit.SECONDS));
+                        if (i == 0) peer.setSoLinger(true, 0);
+                        else {
+                            assertTrue(sender.stopAndReport());
+                            var rest = input.readAllBytes();
+                            assertArrayEquals(new byte[]{0, 1, -2},
+                                    java.util.Arrays.copyOfRange(rest, rest.length - 3, rest.length));
+                        }
+                    }
+                    if (i == 0) assertEquals(false, events.poll(2, TimeUnit.SECONDS));
+                }
+            } finally {
+                sender.stop();
+            }
+        }
+    }
+
+    @Test
+    void oldFirmwareReceivesOnlyProbe() throws Exception {
+        try (var server = new ServerSocket(0)) {
+            server.setSoTimeout(4000);
+            var events = new LinkedBlockingQueue<Boolean>();
+            var sender = new LedDataSenderService(new FrequencyBarsFFTService(), 30,
+                    new InetSocketAddress("127.0.0.1", server.getLocalPort()), events::add);
+            sender.useRgb(() -> new byte[852]);
+            sender.start();
+            try (var peer = server.accept()) {
+                peer.setSoTimeout(3000);
+                assertArrayEquals(new byte[]{0, 1, -4}, peer.getInputStream().readNBytes(3));
+                peer.shutdownOutput();
+                assertEquals(false, events.poll(2, TimeUnit.SECONDS));
+                assertFalse(sender.stopAndReport());
+                assertEquals(-1, peer.getInputStream().read());
+            } finally {
+                sender.stopAndReport();
+            }
+        }
+    }
+
+    @Test
+    void switchBackToSilentSpectrumDoesNotLeaveRgbOnStrip() throws Exception {
+        var spectrum = new FrequencyBarsFFTService();
+        spectrum.frame(new double[]{440}, new double[]{-100});
+        try (var server = new ServerSocket(0)) {
+            server.setSoTimeout(4000);
+            var sender = new LedDataSenderService(spectrum, 30,
+                    new InetSocketAddress("127.0.0.1", server.getLocalPort()), ignored -> {});
+            sender.start();
+            try (var peer = server.accept()) {
+                peer.setSoTimeout(3000);
+                var input = new DataInputStream(peer.getInputStream());
+                byte[] silent = {0, 4, 0, 0, -1, 0};
+                assertArrayEquals(silent, input.readNBytes(6));
+                var frames = new LinkedBlockingQueue<byte[]>();
+                frames.add(new byte[851]);
+                frames.add(new byte[852]);
+                sender.useRgb(frames::poll);
+                assertArrayEquals(new byte[]{0, 1, -4}, input.readNBytes(3));
+                peer.getOutputStream().write(new byte[]{0, 4, 2, 0, 0, 0});
+                assertEquals(855, input.readUnsignedShort());
+                assertEquals(855, input.readNBytes(855).length);
+                sender.useSpectrum();
+                assertArrayEquals(silent, input.readNBytes(6));
+                assertTrue(sender.stopAndReport());
+                assertArrayEquals(new byte[]{0, 1, -2}, input.readAllBytes());
+            } finally {
+                sender.stop();
+            }
+        }
+    }
 }
