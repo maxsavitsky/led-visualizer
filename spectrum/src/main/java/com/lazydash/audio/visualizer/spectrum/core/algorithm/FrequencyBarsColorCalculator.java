@@ -1,10 +1,13 @@
 package com.lazydash.audio.visualizer.spectrum.core.algorithm;
 
 import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
+import com.lazydash.audio.visualizer.spectrum.core.model.BarColor;
 import com.lazydash.audio.visualizer.spectrum.core.model.FrequencyBar;
+
+import java.util.function.Function;
 import javafx.scene.paint.Color;
 
-public class FrequencyBarsColorCalculator {
+public class FrequencyBarsColorCalculator implements Function<FrequencyBar, BarColor> {
 
     private static final long CHANGE_INTERVAL_MILLIS = 700;
     private static final Color DEFAULT_COLOR = Color.hsb(189, 1, 1);
@@ -34,6 +37,12 @@ public class FrequencyBarsColorCalculator {
 
     private double interpolate(double startValue, double endValue, double fraction) {
         return startValue + fraction * (endValue - startValue);
+    }
+
+    @Override
+    public BarColor apply(FrequencyBar bar) {
+        Color color = getColorForFrequencyBar(bar);
+        return new BarColor(color.getHue(), color.getSaturation(), color.getBrightness(), color.getOpacity());
     }
 
     public Color getColorForFrequencyBar(FrequencyBar frequencyBar) {

@@ -2,11 +2,8 @@ package com.lazydash.audio.visualizer.spectrum.core.audio;
 
 import be.tarsos.dsp.AudioDispatcher;
 import be.tarsos.dsp.io.TarsosDSPAudioInputStream;
-import be.tarsos.dsp.io.jvm.JVMAudioInputStream;
 import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
 
-import javax.sound.sampled.AudioFormat;
-import javax.sound.sampled.AudioInputStream;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -30,18 +27,10 @@ public class TarsosCoreAudioEngine {
 
         dispatcher = new AudioDispatcher(inputStream, bufferMax, bufferOverlap);
         //dispatcher.addAudioProcessor(new AudioEngineRestartProcessor(this));
-        //dispatcher.addAudioProcessor(new MultichannelToMono(audioFormat.getChannels(), true));
         dispatcher.addAudioProcessor(new FFTAudioProcessor(fttListenerList, sampleRate));
 
         // run the dispatcher
         dispatcher.run();
-    }
-
-    public void start(AudioInputStream stream) {
-        AudioFormat audioFormat = stream.getFormat();
-
-        float sampleRate = audioFormat.getSampleRate();
-        start(new JVMAudioInputStream(stream), (int) sampleRate);
     }
 
     public void stop() {

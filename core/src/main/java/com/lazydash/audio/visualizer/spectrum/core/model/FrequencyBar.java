@@ -1,17 +1,15 @@
 package com.lazydash.audio.visualizer.spectrum.core.model;
 
 import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
-import javafx.scene.paint.Color;
 
 public class FrequencyBar {
     private double hz;
     private double height;
-    private Color color;
+    private BarColor color;
 
     public FrequencyBar(double hz, double height) {
         this.hz = hz;
         this.height = height;
-        //this.colorHue = 360 * (1 - height / CoreConfig.maxBarHeight);
     }
 
     public double getHz() {
@@ -31,23 +29,23 @@ public class FrequencyBar {
     }
 
     public double getColorHue() {
-        return color.getHue();
+        return getColor().hue();
     }
 
     public double getColorBrightness() {
-        return color.getBrightness();
+        return getColor().brightness();
     }
 
     public double getColorSaturation() {
-        return color.getSaturation();
+        return getColor().saturation();
     }
 
-    public void setColor(Color color) {
+    public void setColor(BarColor color) {
         this.color = color;
     }
 
-    public Color getColor() {
-        return color;
+    public BarColor getColor() {
+        return color != null ? color : BarColor.forHeight(this);
     }
 
     public double getHeightRatio() {

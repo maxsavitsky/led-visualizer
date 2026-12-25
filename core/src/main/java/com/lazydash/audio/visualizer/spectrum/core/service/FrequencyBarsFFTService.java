@@ -2,14 +2,15 @@ package com.lazydash.audio.visualizer.spectrum.core.service;
 
 import com.lazydash.audio.visualizer.spectrum.core.algorithm.BarsHeightCalculator;
 import com.lazydash.audio.visualizer.spectrum.core.algorithm.FFTTimeFilter;
-import com.lazydash.audio.visualizer.spectrum.core.algorithm.FrequencyBarsColorCalculator;
 import com.lazydash.audio.visualizer.spectrum.core.algorithm.FrequencyBarsCreator;
 import com.lazydash.audio.visualizer.spectrum.core.audio.FFTListener;
+import com.lazydash.audio.visualizer.spectrum.core.model.BarColor;
 import com.lazydash.audio.visualizer.spectrum.core.model.FrequencyBar;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Function;
 
 /**
  * This class holds state information regarding to:
@@ -34,9 +35,14 @@ public class FrequencyBarsFFTService implements FFTListener {
 
     private List<FrequencyBar> frequencyBars = new ArrayList<>();
 
-    private final FrequencyBarsColorCalculator barsColorCalculator;
+    private final Function<FrequencyBar, BarColor> barsColorCalculator;
 
-    public FrequencyBarsFFTService(FrequencyBarsColorCalculator barsColorCalculator) {
+    // Android has no JavaFX or Python mood input.
+    public FrequencyBarsFFTService() {
+        this(BarColor::forHeight);
+    }
+
+    public FrequencyBarsFFTService(Function<FrequencyBar, BarColor> barsColorCalculator) {
         this.barsColorCalculator = barsColorCalculator;
     }
 

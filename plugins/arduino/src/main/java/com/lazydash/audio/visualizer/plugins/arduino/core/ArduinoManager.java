@@ -51,7 +51,8 @@ public class ArduinoManager {
                     intensity = intensity * (AppConfig.getBrightness() / 100d);
 
                     Color baseColor = SpectralColorConfig.baseColor;
-                    Color color = frequencyBar.getColor();
+                    var barColor = frequencyBar.getColor();
+                    Color color = Color.hsb(barColor.hue(), barColor.saturation(), barColor.brightness(), barColor.opacity());
                     color = baseColor.interpolate(color, intensity);
                     color = Color.hsb(
                             color.getHue(),

@@ -1,5 +1,6 @@
 package com.lazydash.audio.visualizer.spectrum.core;
 
+import be.tarsos.dsp.io.jvm.JVMAudioInputStream;
 import com.lazydash.audio.visualizer.spectrum.core.audio.FFTListener;
 import com.lazydash.audio.visualizer.spectrum.core.audio.TarsosCoreAudioEngine;
 import org.apache.commons.io.input.TeeInputStream;
@@ -48,7 +49,8 @@ public class TarsosAudioEngine {
                     try (InputStream is = currentSocket.getInputStream()) {
                         AudioInputStream audioStream = getAudioInputStream(isNativeReceive, is);
                         countDownLatch.countDown();
-                        coreAudioEngine.start(audioStream);
+                        coreAudioEngine.start(new JVMAudioInputStream(audioStream),
+                                (int) audioStream.getFormat().getSampleRate());
                     }
                 }
             } catch (IOException e) {

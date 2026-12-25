@@ -1,15 +1,8 @@
 plugins {
-    id 'java-library'
-    id 'maven-publish'
-    id 'com.lazydash.audio.visualizer.java-conventions'
+    id 'com.lazydash.audio.visualizer.shared-library'
 }
 
 group = 'com.maxsavitsky.visualizer'
-version = '1.0.4'
-
-repositories {
-    mavenCentral()
-}
 
 dependencies {
     api project(":core")

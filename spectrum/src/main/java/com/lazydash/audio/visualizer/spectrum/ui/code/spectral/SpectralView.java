@@ -65,7 +65,9 @@ public class SpectralView extends GridPane {
 
             frequencyView.setHzValue(frequencyBar.getHz());
 
-            frequencyView.getRectangle().setFill(frequencyBar.getColor());
+            var color = frequencyBar.getColor();
+            frequencyView.getRectangle().setFill(Color.hsb(
+                    color.hue(), color.saturation(), color.brightness(), color.opacity()));
             // rounding is needed because of the subpixel rendering
             frequencyView.getRectangle().setHeight(Math.round(frequencyBar.getHeight()));
 
