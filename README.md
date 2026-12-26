@@ -290,3 +290,9 @@ Select Fusion under Spectral color and open Edit Fusion layers. The first enable
 Shared layers follow the main palette, including rotation. A named palette stays fixed. Open Settings on a row to edit its effect independently. Fusion uses one beat detector with the common beat sensitivity. Changes preview live, OK keeps the mix and Cancel restores it. The Effect chart shows the final RGB output.
 
 Add or duplicate layers up to 12, including repeated effects. New layers copy the current standalone parameters. Duplicate copies the selected layer. Reset parameters restores defaults, while Copy from standalone mode imports the latest settings. Neither changes the palette or opacity. Solo lasts only while editing. For waves and ambient effects, the meter shows the share of LEDs above 100% before compression, before layer intensity and blending.
+
+#### Fusion masks
+
+Enable Advanced blending and choose Brightness Mask or Inverse Mask on the **source** layer. The source contributes light transmission instead of color. All layers above affects the accumulated result at that row, so put the mask below its sources. A numbered target limits the mask to that layer’s contribution, even after reordering. Removing the target or turning it into a mask disables its attached masks.
+
+Solo on a mask previews transmission in grayscale on the output, including the strip. White passes all light. Black blocks it. Settings controls the minimum light, contrast around 50% and spatial averaging radius (0–24 LEDs). The layer intensity controls how strongly the mask applies. Multiple masks on one target multiply their transmission. Solo on a regular layer includes its attached masks.

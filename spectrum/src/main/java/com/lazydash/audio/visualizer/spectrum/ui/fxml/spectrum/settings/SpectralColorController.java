@@ -1,6 +1,7 @@
 package com.lazydash.audio.visualizer.spectrum.ui.fxml.spectrum.settings;
 
 import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
+import com.lazydash.audio.visualizer.spectrum.core.strip.FusionSettings;
 import com.lazydash.audio.visualizer.spectrum.core.strip.PaletteBook;
 import com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer;
 import com.lazydash.audio.visualizer.spectrum.core.strip.RotationSettings;
@@ -487,8 +488,8 @@ public class SpectralColorController {
         radius.setVisible(!mixing);
         radiusText.setVisible(!mixing);
         radiusLabel.setVisible(!mixing);
-        if (mixing && !CoreConfig.fusionLayers.startsWith("v2:"))
-            com.lazydash.audio.visualizer.spectrum.core.strip.FusionSettings.current().save();
+        if (mixing && !CoreConfig.fusionLayers.startsWith(FusionSettings.VERSION))
+            FusionSettings.current().save();
         radiusText.setText(CoreConfig.harmonicRadius + " LEDs");
         drawPalette();
     }

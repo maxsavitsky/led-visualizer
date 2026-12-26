@@ -37,6 +37,19 @@ public final class FusionEditorProbe {
                     .filter(n -> ((Button)n).getText().equals("Remove")).findFirst().orElseThrow()).fire();
             assertEquals(-1,FusionSettings.solo);
             assertEquals(6,FusionSettings.current().layers.length);
+            first=(VBox)rows.getChildren().get(0);
+            ComboBox<?> blend=(ComboBox<?>)first.lookupAll(".combo-box").stream()
+                    .filter(n -> "Blend mode".equals(n.getAccessibleText())).findFirst().orElseThrow();
+            blend.getSelectionModel().select(FusionSettings.BRIGHTNESS_MASK);
+            var controls=(VBox)rows.getChildren().get(1);
+            var target=(ComboBox<?>)controls.lookup(".combo-box");
+            assertEquals(6,target.getItems().size());
+            target.getSelectionModel().select(2);
+            target.fireEvent(new javafx.event.ActionEvent());
+            ((Slider)controls.lookup(".slider")).setValue(20);
+            mix=FusionSettings.current();
+            assertEquals(mix.layers[2].id,mix.layers[0].target);
+            assertEquals(20,mix.layers[0].minimum);
         } finally {
             CoreConfig.fusionLayers=saved;
             FusionSettings.solo=-1;
