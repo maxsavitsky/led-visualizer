@@ -9,6 +9,10 @@ import com.lazydash.audio.visualizer.spectrum.core.strip.MoodPalette;
 import com.lazydash.audio.visualizer.spectrum.core.strip.ColorGradient;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
+import com.lazydash.audio.visualizer.spectrum.core.strip.PaletteFile;
+import javafx.stage.FileChooser;
+import java.io.IOException;
+import java.nio.file.Files;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
@@ -121,6 +125,50 @@ public class SpectralColorController {
         palette.getSelectionModel().select(valid(palette, index));
         syncing = false;
         apply();
+    }
+
+    private FileChooser chooser(String title) {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle(title);
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("LED palette (*.json)", "*.json"));
+        return chooser;
+    }
+
+    private void fileError(String message) {
+        var alert = new Alert(Alert.AlertType.ERROR, message);
+        alert.initOwner(palette.getScene().getWindow());
+        alert.showAndWait();
+    }
+
+    public void importFile() {
+        var owner = palette.getScene().getWindow();
+        var source = chooser("Import palette").showOpenDialog(owner);
+        if (source == null) return;
+        PaletteFile file;
+        try (var input = Files.newInputStream(source.toPath())) {
+            file = PaletteFile.read(input);
+        } catch (PaletteFile.UnsupportedVersion e) {
+            fileError("Unsupported palette version. Choose a version 1 file.");
+            return;
+        } catch (IOException | SecurityException e) {
+            fileError("Cannot read this palette. Choose a valid LED palette JSON file up to 16 KiB.");
+            return;
+        }
+        new PaletteEditor(owner, -1, file).show();
+        refresh(selectedPalette());
+    }
+
+    public void exportFile() {
+        var file = PaletteFile.selected(palette.getSelectionModel().getSelectedIndex());
+        var dialog = chooser("Export palette");
+        dialog.setInitialFileName(file.fileName());
+        var target = dialog.showSaveDialog(palette.getScene().getWindow());
+        if (target == null) return;
+        try {
+            Files.write(target.toPath(), file.encode());
+        } catch (IOException | SecurityException e) {
+            fileError("Cannot save the palette. Check the destination and file permissions.");
+        }
     }
 
     public void create() { open(false, true); }

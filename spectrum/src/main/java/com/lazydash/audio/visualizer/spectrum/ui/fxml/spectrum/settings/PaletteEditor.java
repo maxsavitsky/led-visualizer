@@ -3,6 +3,7 @@ package com.lazydash.audio.visualizer.spectrum.ui.fxml.spectrum.settings;
 import com.lazydash.audio.visualizer.spectrum.core.strip.ColorGradient;
 import com.lazydash.audio.visualizer.spectrum.core.strip.PaletteBook;
 import com.lazydash.audio.visualizer.spectrum.core.strip.PaletteDraft;
+import com.lazydash.audio.visualizer.spectrum.core.strip.PaletteFile;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
@@ -27,10 +28,15 @@ final class PaletteEditor {
     private boolean syncing;
 
     PaletteEditor(Window owner, int source, boolean editing, boolean blank) {
-        index = editing ? source : -1;
-        draft = new PaletteDraft(blank ? new ColorGradient(new double[]{0}, new int[]{0x00adff}) : book.get(source));
-        String original = book.names()[source];
-        name.setText(editing ? original : book.unique(blank ? "New palette" : original));
+        this(owner, editing ? source : -1, blank
+                ? new PaletteFile("New palette", new ColorGradient(new double[]{0}, new int[]{0x00adff}))
+                : PaletteFile.selected(source));
+    }
+
+    PaletteEditor(Window owner, int index, PaletteFile file) {
+        this.index = index;
+        draft = new PaletteDraft(file.gradient());
+        name.setText(index >= 0 ? file.name() : book.unique(file.name()));
         dialog.initOwner(owner);
         dialog.setTitle("Palette editor");
         var pane = dialog.getDialogPane();

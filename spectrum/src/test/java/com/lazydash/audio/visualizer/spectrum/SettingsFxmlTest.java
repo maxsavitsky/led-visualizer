@@ -29,6 +29,8 @@ public class SettingsFxmlTest {
                 ComboBox<?> picker = (ComboBox<?>) settings.centerPane.lookup("#palette");
                 assertNotNull("The actual Spectral color panel must load", picker);
                 assertNotNull(settings.centerPane.lookup("#rotation"));
+                assertNotNull(settings.centerPane.lookup("#importPalette"));
+                assertNotNull(settings.centerPane.lookup("#exportPalette"));
                 WindowProperty.paletteIndex.set(2);
                 assertEquals(2, picker.getSelectionModel().getSelectedIndex());
                 assertEquals(original, CoreConfig.harmonicPalette);
