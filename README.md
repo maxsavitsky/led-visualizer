@@ -63,8 +63,8 @@ need no credentials.
 ```
 
 On Windows use `.\gradlew.bat`. The default version is
-`1.1.0-SNAPSHOT`. To test the next series set e.g.
-`-PlibraryVersion=1.1.1-SNAPSHOT` and update the snapshot version in Android.
+`1.2.0-SNAPSHOT`. To test the next series set e.g.
+`-PlibraryVersion=1.2.1-SNAPSHOT` and update the snapshot version in Android.
 Use `publishSnapshot` only for snapshots and `publishRelease` only for stable versions.
 Each task checks all modules and uploads core before data-sender to
 `https://repo.maxsavteam.com/snapshots/` or `https://repo.maxsavteam.com/releases/`.
