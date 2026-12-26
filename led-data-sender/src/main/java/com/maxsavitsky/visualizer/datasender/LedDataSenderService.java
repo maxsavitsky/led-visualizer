@@ -1,7 +1,8 @@
 package com.maxsavitsky.visualizer.datasender;
 
 import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
-import com.lazydash.audio.visualizer.spectrum.core.model.FrequencyBar;
+import com.lazydash.audio.visualizer.spectrum.core.strip.StripFrame;
+import com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer;
 import com.lazydash.audio.visualizer.spectrum.core.service.FrequencyBarsFFTService;
 
 import java.io.DataInputStream;
@@ -9,7 +10,6 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.ProtocolException;
 import java.net.Socket;
-import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -34,6 +34,30 @@ public class LedDataSenderService {
     private final ScheduledExecutorService watchdog = Executors.newSingleThreadScheduledExecutor();
 
     private boolean previousSilent;
+    private ScheduledExecutorService renderClock;
+    private volatile StripFrame preview;
+
+    /** Generate the preview even while connect() or reconnect backoff delays the sender. */
+    public void startVisualization() {
+        startPreview();
+        start();
+    }
+
+    /** Preview without a connection, network retries or a stop command. */
+    public synchronized void startPreview() {
+        if (renderClock != null || scheduledExecutorService.isShutdown())
+            throw new IllegalStateException("Preview already started or stopped");
+        var renderer = new StripRenderer();
+        renderClock = Executors.newSingleThreadScheduledExecutor();
+        renderClock.scheduleAtFixedRate(() -> {
+            var next = renderer.render(frequencyBarsFFTService.getFrequencyBarList(),
+                    TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
+            if (next != null) preview = next;
+        }, 0, 1000 / fps, TimeUnit.MILLISECONDS);
+    }
+
+    public StripFrame preview() { return preview; }
+
     private Supplier<byte[]> rgbSource;
     private boolean rgbNegotiated;
     private long rgbResumeAt;
@@ -110,6 +134,7 @@ public class LedDataSenderService {
     public synchronized boolean stopAndReport() {
         if (scheduledExecutorService.isShutdown()) return stopWritten;
         scheduledExecutorService.shutdownNow();
+        if (renderClock != null) renderClock.shutdownNow();
         try {
             if (!isSocketSetManually && sentFrame) sendBytes(STOP);
             if (!sentFrame && Boolean.FALSE.equals(connected)) return false;
@@ -134,11 +159,13 @@ public class LedDataSenderService {
         if (scheduledExecutorService.isShutdown()) return;
         if (Boolean.FALSE.equals(connected) && System.nanoTime() - retryAt < 0) return;
         try {
-            if (rgbSource != null) {
+            StripFrame frame = preview;
+            if (renderClock != null && frame == null) return;
+            if (rgbSource != null || (frame != null && frame.isRgb())) {
                 // Fixed-rate tasks can run back-to-back after a slow connect or write.
                 long started = System.nanoTime();
                 if (rgbResumeAt != 0 && started - rgbResumeAt < 0) return;
-                byte[] rgb = rgbSource.get();
+                byte[] rgb = rgbSource != null ? rgbSource.get() : frame.rgb();
                 if (rgb == null) return;
                 // A malformed frame must not cancel future scheduled ticks.
                 if (rgb.length != CoreConfig.MAX_LED_COUNT * 3) {
@@ -151,11 +178,12 @@ public class LedDataSenderService {
                     rgbNegotiated = true;
                 }
                 sendBytes(packet);
+                previousSilent = false;
                 sequence = (sequence + 1) & 0xffff;
                 long interval = TimeUnit.MILLISECONDS.toNanos(1000 / fps);
                 long finished = System.nanoTime();
                 rgbResumeAt = (finished - started >= interval ? finished : started) + interval / 2;
-            } else if (!sendSpectrum()) {
+            } else if (!sendSpectrum(frame)) {
                 return;
             }
             sentFrame = true;
@@ -168,27 +196,12 @@ public class LedDataSenderService {
         }
     }
 
-    private boolean sendSpectrum() throws IOException {
-        List<FrequencyBar> list = frequencyBarsFFTService.getFrequencyBarList();
-        int mode = CoreConfig.barsColorMode;
-        if (list.isEmpty() || (mode != 0 && mode != 1)) return false;
-        int count = Math.min(CoreConfig.ledCount, list.size());
-        byte[] bytes = new byte[5 + count];
-        int length = bytes.length - 2;
-        bytes[0] = (byte) (length >>> 8);
-        bytes[1] = (byte) length;
-        bytes[2] = (byte) mode;
-        bytes[3] = mode == 0 ? 0 : (byte) (255 * (list.get(0).getColorHue() / 360));
-        bytes[4] = mode == 0 ? (byte) 255 : (byte) (255 * list.get(0).getColorSaturation());
-        boolean silent = true;
-        for (int i = 0; i < count; i++) {
-            var bar = list.get(i);
-            bytes[5 + i] = (byte) ((mode == 0 ? bar.getColorHue() / 360.0 : bar.getHeightRatio()) * 255);
-            silent &= bar.getHeightRatio() <= 0.02;
-        }
-        if (silent && previousSilent) return false;
-        sendBytes(bytes);
-        previousSilent = silent;
+    private boolean sendSpectrum(StripFrame frame) throws IOException {
+        if (frame == null) frame = StripFrame.spectrum(frequencyBarsFFTService.getFrequencyBarList(),
+                CoreConfig.barsColorMode, null);
+        if (frame == null || (frame.silent() && previousSilent)) return false;
+        sendBytes(frame.spectrumPacket());
+        previousSilent = frame.silent();
         return true;
     }
 

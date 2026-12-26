@@ -3,6 +3,8 @@ package com.lazydash.audio.visualizer.spectrum.ui.code.spectral;
 import com.lazydash.audio.visualizer.spectrum.core.model.FrequencyBar;
 import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
 import com.lazydash.audio.visualizer.spectrum.system.config.WindowProperty;
+import com.maxsavitsky.visualizer.datasender.LedDataSenderService;
+import com.lazydash.audio.visualizer.spectrum.core.strip.StripFrame;
 import javafx.geometry.HPos;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
@@ -18,6 +20,15 @@ public class SpectralView extends GridPane {
     private static final Logger LOGGER = LoggerFactory.getLogger(SpectralView.class);
     private List<FrequencyView> frequencyViewList = new ArrayList<>();
 
+    public final StripPreview preview = new StripPreview();
+    private final LedDataSenderService sender;
+    private StripFrame frame;
+
+    public SpectralView(LedDataSenderService sender) {
+        this.sender = sender;
+        setMinSize(0, 0);
+    }
+
     public void configure() {
         this.setAlignment(Pos.BOTTOM_CENTER);
 
@@ -32,19 +43,21 @@ public class SpectralView extends GridPane {
 
 
         WindowProperty.heightProperty.addListener((observable, oldValue, newValue) -> {
-            CoreConfig.maxBarHeight = newValue.intValue() - CoreConfig.hzLabelHeight;
+            CoreConfig.maxBarHeight = Math.max(1, newValue.intValue() - CoreConfig.hzLabelHeight);
         });
 
         WindowProperty.widthProperty.addListener((observable, oldValue, newValue) -> {
             this.setPrefWidth(newValue.doubleValue());
             frequencyViewList.forEach(frequencyView -> {
                 int rectangleWidth = (int) (this.getWidth() / frequencyViewList.size()) - CoreConfig.barGap;
-                frequencyView.getRectangle().setWidth(rectangleWidth);
+                frequencyView.getRectangle().setWidth(Math.max(0, rectangleWidth));
             });
         });
     }
 
     public void updateState(List<FrequencyBar> frequencyBarList) {
+        frame = sender.preview();
+        preview.draw(frame, getScene().getHeight());
         this.setHgap(CoreConfig.barGap);
 
         if (frequencyBarList.size() != frequencyViewList.size()) {
@@ -66,13 +79,14 @@ public class SpectralView extends GridPane {
             frequencyView.setHzValue(frequencyBar.getHz());
 
             var color = frequencyBar.getColor();
-            frequencyView.getRectangle().setFill(Color.hsb(
+            frequencyView.getRectangle().setFill(frame != null && frame.isRgb()
+                    ? StripPreview.color(frame.barColor(i, frequencyBarList.size())) : Color.hsb(
                     color.hue(), color.saturation(), color.brightness(), color.opacity()));
             // rounding is needed because of the subpixel rendering
-            frequencyView.getRectangle().setHeight(Math.round(frequencyBar.getHeight()));
+            frequencyView.getRectangle().setHeight(Math.round(frequencyBar.getHeightRatio() * Math.max(0, getHeight() - CoreConfig.hzLabelHeight)));
 
             int rectangleWidth = (int) (this.getWidth() / frequencyViewList.size()) - CoreConfig.barGap;
-            frequencyView.getRectangle().setWidth(rectangleWidth);
+            frequencyView.getRectangle().setWidth(Math.max(0, rectangleWidth));
         }
     }
 

@@ -1,0 +1,96 @@
+package com.lazydash.audio.visualizer.spectrum.core.strip;
+
+import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
+import com.lazydash.audio.visualizer.spectrum.core.model.FrequencyBar;
+import java.util.List;
+
+import static com.lazydash.audio.visualizer.spectrum.core.CoreConfig.MAX_LED_COUNT;
+
+/** One instance per capture. FFT publishes a new list for each complete audio window. */
+public final class StripRenderer {
+    public static final int HARMONIC = 2;
+    public static final int DARK = 0, DIM = 1, ANIMATED = 2;
+    private static final Palette[] PALETTES = Palette.values();
+    private final double[] input = new double[MAX_LED_COUNT];
+    private final double[] energy = new double[MAX_LED_COUNT];
+    private List<FrequencyBar> lastInput;
+    private long lastAudioMs;
+    private long lastSoundMs;
+    private StripFrame previous;
+    private int lastMode = -1;
+    private boolean hadSound;
+
+    private static double level(FrequencyBar bar) {
+        return bar.getHeight() <= CoreConfig.minBarHeight ? 0 : bar.getHeightRatio();
+    }
+
+    public StripFrame render(List<FrequencyBar> bars, long nowMs) {
+        if (bars != lastInput) {
+            lastAudioMs = nowMs;
+            lastInput = bars;
+        }
+        int mode = CoreConfig.barsColorMode;
+        if (mode != lastMode) {
+            hadSound = false;
+            lastMode = mode;
+        }
+        if (mode != HARMONIC) {
+            previous = StripFrame.spectrum(bars, mode, previous);
+            return previous;
+        }
+        if (bars.isEmpty() && previous == null) return null;
+        int n = Math.min(CoreConfig.ledCount, MAX_LED_COUNT);
+        int bins = Math.min(n, bars.size());
+        int radius = Math.max(0, Math.min(12, CoreConfig.harmonicRadius));
+        int palette = CoreConfig.harmonicPalette;
+        Palette colors = PALETTES[palette >= 0 && palette < PALETTES.length ? palette : 0];
+        int silence = CoreConfig.harmonicSilence;
+        boolean active = false;
+        if (bins > 0 && nowMs - lastAudioMs <= 150) {
+            // Keep the MAXPC first-284 convention. Stretch shorter FFT profiles over the strip.
+            for (int i = 0; i < n; i++) {
+                double position = i * (bins - 1.0) / Math.max(1, n - 1);
+                int left = (int) position;
+                double a = level(bars.get(left));
+                double b = level(bars.get(Math.min(left + 1, bins - 1)));
+                input[i] = a + (b - a) * (position - left);
+                active |= input[i] > .02;
+            }
+        }
+        if (active) {
+            hadSound = true;
+            lastSoundMs = nowMs;
+            // Triangular RMS window, renormalized at the two open ends.
+            for (int i = 0; i < n; i++) {
+                double sum = 0;
+                int weights = 0;
+                for (int j = Math.max(0, i-radius); j <= Math.min(n-1, i+radius); j++) {
+                    int w = radius + 1 - Math.abs(j-i);
+                    double level = input[j];
+                    sum += level * level * w;
+                    weights += w;
+                }
+                energy[i] = Math.sqrt(sum / weights);
+            }
+        }
+        double mix = hadSound ? Math.max(0, 1 - (nowMs-lastSoundMs) / 500.0) : 0;
+        byte[] rgb = new byte[MAX_LED_COUNT * 3];
+        for (int i = 0; i < n; i++) {
+            double level = energy[i];
+            int live = colors.color(level, Math.sqrt(level));
+            int idle = 0;
+            if (mix < 1 && silence == DIM) idle = colors.color(.35, .16);
+            if (mix < 1 && silence == ANIMATED) {
+                double t = .5 + .5 * Math.sin(i * .035 - nowMs * .00065);
+                idle = colors.color(t, .12 + .12 * t);
+            }
+            for (int c = 0; c < 3; c++) {
+                int shift = 16 - c * 8;
+                int a = (live >> shift) & 255, b = (idle >> shift) & 255;
+                rgb[i*3+c] = (byte) Math.round(b + (a-b)*mix);
+            }
+        }
+        previous = new StripFrame(rgb, null, !active);
+        return previous;
+    }
+}

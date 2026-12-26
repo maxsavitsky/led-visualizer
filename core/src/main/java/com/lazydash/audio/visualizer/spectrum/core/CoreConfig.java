@@ -17,10 +17,14 @@ public class CoreConfig {
     public static int minBarHeight = 2;
     public static int barGap = 1;
 
-    public static double maxBarHeight = 352;
+    public static volatile double maxBarHeight = 352;
     public static int hzLabelHeight = 20;
 
-    public static int barsColorMode = 0;
+    public static volatile int barsColorMode = 0;
+    public static volatile int harmonicPalette = 0;
+    public static volatile int harmonicRadius = 4;
+    public static volatile int harmonicSilence = 0;
+    public static volatile boolean roomPreview = false;
     public static boolean showColorMapWindow = true;
 
 

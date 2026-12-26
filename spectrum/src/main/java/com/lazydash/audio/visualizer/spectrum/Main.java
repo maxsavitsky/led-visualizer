@@ -14,6 +14,7 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
@@ -66,16 +67,14 @@ public class Main extends Application {
         ConfigFilePersistence configFilePersistence = new ConfigFilePersistence();
         configFilePersistence.load(CoreConfig.class, "./application.properties");
 
-        SpectralView spectralView = new SpectralView();
-        Scene scene = createScene(spectralView);
-        Stage settingsStage = createSettingsStage();
-
         FrequencyBarsColorCalculator barsColorCalculator = new FrequencyBarsColorCalculator();
 
         FrequencyBarsFFTService spectralFFTService = new FrequencyBarsFFTService(barsColorCalculator);
-        SpectralAnimator spectralAnimator = new SpectralAnimator(spectralFFTService, spectralView);
-
         LedDataSenderService dataSenderService = new LedDataSenderService(spectralFFTService);
+        SpectralView spectralView = new SpectralView(dataSenderService);
+        Scene scene = createScene(spectralView);
+        Stage settingsStage = createSettingsStage();
+        SpectralAnimator spectralAnimator = new SpectralAnimator(spectralFFTService, spectralView);
 
         TarsosAudioEngine tarsosAudioEngine = new TarsosAudioEngine();
         MusicMoodRecognition moodRecognition = new MusicMoodRecognition(barsColorCalculator, tarsosAudioEngine);
@@ -95,7 +94,8 @@ public class Main extends Application {
         stage.show();
         spectralAnimator.play();
         tarsosAudioEngine.start(isNativeReceive);
-        dataSenderService.start();
+        if (Boolean.getBoolean("led.previewOnly")) dataSenderService.startPreview();
+        else dataSenderService.startVisualization();
         moodRecognition.start();
     }
 
@@ -139,7 +139,10 @@ public class Main extends Application {
 
     private Scene createScene(SpectralView spectralView) {
         //create
-        Scene scene = new Scene(spectralView);
+        BorderPane root = new BorderPane(spectralView);
+        root.setBottom(spectralView.preview);
+        Scene scene = new Scene(root);
+        spectralView.preview.widthProperty().bind(scene.widthProperty());
 
         WindowProperty.widthProperty = scene.widthProperty();
         WindowProperty.heightProperty = scene.heightProperty();
@@ -149,7 +152,7 @@ public class Main extends Application {
 
     private void configureStage(Stage stage, Scene scene) {
         // setup
-        stage.setTitle("Visualiser");
+        stage.setTitle(Boolean.getBoolean("led.previewOnly") ? "Visualiser · Preview only" : "Visualiser");
 
         stage.setWidth(CoreConfig.windowWidth);
         stage.setHeight(CoreConfig.windowHeight);

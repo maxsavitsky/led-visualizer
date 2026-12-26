@@ -6,6 +6,8 @@ Before the first RGB frame on each connection, the sender writes `00 01 FC` and 
 
 RGB packets start with `03 57 02 hi lo`, followed by the triples. The frame number starts at zero, wraps at 65536 and continues across reconnects within a sender instance. The optional blocking call `lastProcessedRgb()` repeats the query and returns the last completed RGB sequence on this connection or -1 before RGB. Use it sparingly off the UI thread. It measures completion of the buffer write. There is no per-frame acknowledgement. Only `00 01 FE` on TCP 81 exits visualization. Closing a connection leaves the last frame on the strip.
 
+The desktop and Android apps call `startVisualization()` to render the selected mode and transmit it. `startPreview()` runs only the rendering clock. Choose one start method per instance and stop it with `stopAndReport()`. The UI reads `preview()` independently of socket retries. The value is null before the first FFT frame. For legacy packets the preview decodes the quantized HSV values before hardware gamma correction. For Harmonic Spectrum it shows the generated RGB bytes.
+
 ## Console check
 
 Start the TCP emulator with the stage 2 firmware. From the visualizer root on the Pi, use the JDK 25 launcher after compilation. The example sends 310 dim frames and requests explicit exit. Use an idle emulator because the check takes over its display.

@@ -1,31 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
-<?import java.lang.*?>
-<?import java.util.*?>
-<?import javafx.scene.*?>
+<?import javafx.scene.canvas.Canvas?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-
-<?import com.lazydash.audio.visualizer.spectrum.ui.fxml.common.FxmlCounter?>
-<VBox xmlns="http://javafx.com/javafx"
-      xmlns:fx="http://javafx.com/fxml"
+<VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml" spacing="12"
       fx:controller="com.lazydash.audio.visualizer.spectrum.ui.fxml.spectrum.settings.SpectralColorController">
-
-    <Label  styleClass="title" text="Spectral Color" />
-    <Separator styleClass="separator"/>
-
-    <GridPane styleClass="settings-group">
-
-        <fx:define>
-            <FxmlCounter fx:id="row" />
-        </fx:define>
-
-        <Label text="Color of bars based on " GridPane.rowIndex="$row.increment" GridPane.columnIndex="0"/>
-        <ComboBox fx:id="barsColor" onAction="#updateBarsColor" GridPane.rowIndex="$row.value" GridPane.columnIndex="1"/>
-
-        <Label text="Show color map window (for music mood)" GridPane.rowIndex="$row.increment" GridPane.columnIndex="0"/>
-        <CheckBox fx:id="showWindowCheckBox" onAction="#updateShowColorMap" GridPane.rowIndex="$row.value" GridPane.columnIndex="1"/>
-
+    <Label styleClass="title" text="Visualization"/>
+    <GridPane hgap="20" vgap="10">
+        <Label text="Visualization mode" prefWidth="162"/>
+        <ComboBox fx:id="barsColor" prefWidth="220" GridPane.columnIndex="1"/>
+        <Label text="LED preview" GridPane.rowIndex="1"/>
+        <ComboBox fx:id="preview" prefWidth="220" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
     </GridPane>
-
+    <CheckBox fx:id="showWindowCheckBox" text="Show color map window for Music mood"/>
+    <GridPane fx:id="harmonic" hgap="20" vgap="10">
+        <Label text="Palette" prefWidth="162"/>
+        <ComboBox fx:id="palette" prefWidth="220" GridPane.columnIndex="1"/>
+        <Canvas fx:id="swatch" width="220" height="14" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+        <Label text="Smoothing radius" GridPane.rowIndex="2"/>
+        <Slider fx:id="radius" min="0" max="12" majorTickUnit="1" minorTickCount="0" snapToTicks="true"
+                blockIncrement="1" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+        <Label fx:id="radiusText" GridPane.rowIndex="2" GridPane.columnIndex="2"/>
+        <Label text="During silence" GridPane.rowIndex="3"/>
+        <ComboBox fx:id="silence" prefWidth="220" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+    </GridPane>
 </VBox>

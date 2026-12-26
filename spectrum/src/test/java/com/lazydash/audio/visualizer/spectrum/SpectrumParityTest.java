@@ -5,6 +5,7 @@ import com.lazydash.audio.visualizer.spectrum.core.algorithm.FrequencyBarsColorC
 import com.lazydash.audio.visualizer.spectrum.core.audio.TarsosCoreAudioEngine;
 import com.lazydash.audio.visualizer.spectrum.core.service.FrequencyBarsFFTService;
 import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
+import com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer;
 import org.junit.Test;
 
 import javax.sound.sampled.AudioFormat;
@@ -17,13 +18,17 @@ import static org.junit.Assert.*;
 
 public class SpectrumParityTest {
     @Test public void samePcmProducesSameHuesOnDesktopAndAndroid() {
+        int mode = CoreConfig.barsColorMode;
         int octave = CoreConfig.octave, threshold = CoreConfig.signalThreshold;
         int smoothness = CoreConfig.timeFilterSize, gap = CoreConfig.barGap;
         double height = CoreConfig.maxBarHeight;
         try {
             CoreConfig.useStripSpectrum();
             compareSpectrum();
+            CoreConfig.barsColorMode = StripRenderer.HARMONIC;
+            compareSpectrum();
         } finally {
+            CoreConfig.barsColorMode = mode;
             CoreConfig.octave = octave;
             CoreConfig.signalThreshold = threshold;
             CoreConfig.timeFilterSize = smoothness;
@@ -49,6 +54,11 @@ public class SpectrumParityTest {
             var expected = desktop.getFrequencyBarList();
             var actual = mobile.getFrequencyBarList();
             assertEquals(296, expected.size());
+            if (CoreConfig.barsColorMode == StripRenderer.HARMONIC) {
+                var rgb = new StripRenderer().render(expected, 0).rgb();
+                assertArrayEquals(rgb, new StripRenderer().render(actual, 0).rgb());
+                assertEquals(hz == 0, java.util.Arrays.equals(rgb, new byte[852]));
+            }
             assertEquals(expected.size(), actual.size());
             for (int i = 0; i < actual.size(); i++) {
                 assertEquals(expected.get(i).getHz(), actual.get(i).getHz(), 0);
