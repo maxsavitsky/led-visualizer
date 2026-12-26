@@ -10,6 +10,10 @@ import static com.lazydash.audio.visualizer.spectrum.core.CoreConfig.MAX_LED_COU
 public final class StripRenderer {
     public static final int HARMONIC = 2;
     public static final int FREQUENCY = 3;
+    public static final int AURORA = 4;
+    public static boolean ambient(int mode) { return mode >= AURORA && mode <= AURORA; }
+    public static boolean rgbMode(int mode) { return mode == HARMONIC || mode == FREQUENCY || ambient(mode); }
+
     public static final int LINEAR = 0, FROM_CENTER = 1, TO_CENTER = 2;
 
     public static double gradientPosition(int i, int count, int direction, boolean inverted) {
@@ -23,6 +27,7 @@ public final class StripRenderer {
     }
 
     public static final int DARK = 0, DIM = 1, ANIMATED = 2;
+    private final AmbientField field = new AmbientField();
     private final PaletteRotation colors = new PaletteRotation();
     private final double[] input = new double[MAX_LED_COUNT];
     private final double[] energy = new double[MAX_LED_COUNT];
@@ -45,9 +50,10 @@ public final class StripRenderer {
         int mode = CoreConfig.barsColorMode;
         if (mode != lastMode) {
             hadSound = false;
+            field.reset();
             lastMode = mode;
         }
-        if (mode != HARMONIC && mode != FREQUENCY) {
+        if (!rgbMode(mode)) {
             colors.reset();
             previous = StripFrame.spectrum(bars, mode, previous);
             return previous;
@@ -61,7 +67,11 @@ public final class StripRenderer {
         boolean inverted = CoreConfig.gradientInverted;
         int silence = CoreConfig.harmonicSilence;
         boolean active = false;
-        if (bins > 0 && nowMs - lastAudioMs <= 150) {
+        boolean fresh = bins > 0 && nowMs - lastAudioMs <= 150;
+        boolean ambient = ambient(mode);
+        if (ambient) {
+            active = field.update(mode, bars, fresh, n, radius, nowMs);
+        } else if (fresh) {
             // Keep the MAXPC first-284 convention. Stretch shorter FFT profiles over the strip.
             for (int i = 0; i < n; i++) {
                 double position = i * (bins - 1.0) / Math.max(1, n - 1);
@@ -75,6 +85,8 @@ public final class StripRenderer {
         if (active) {
             hadSound = true;
             lastSoundMs = nowMs;
+        }
+        if (active && !ambient) {
             // Triangular RMS window, renormalized at the two open ends.
             for (int i = 0; i < n; i++) {
                 double sum = 0;
@@ -89,11 +101,13 @@ public final class StripRenderer {
             }
         }
         double mix = hadSound ? Math.max(0, 1 - (nowMs-lastSoundMs) / 500.0) : 0;
+        if (ambient) mix = field.mix();
         byte[] rgb = new byte[MAX_LED_COUNT * 3];
         for (int i = 0; i < n; i++) {
             double level = energy[i];
-            double position = mode == FREQUENCY ? gradientPosition(i, n, direction, inverted) : level;
-            int live = colors.color(position, Math.sqrt(level));
+            double position = ambient ? field.position[i]
+                    : mode == FREQUENCY ? gradientPosition(i, n, direction, inverted) : level;
+            int live = colors.color(position, ambient ? field.light[i] : Math.sqrt(level));
             int idle = 0;
             if (mix < 1 && silence == DIM) idle = colors.color(mode == FREQUENCY ? position : .35, .16);
             if (mix < 1 && silence == ANIMATED) {

@@ -170,3 +170,12 @@ or repeated fields are invalid. Rotation, mode and audio settings stay local.
   ]
 }
 ```
+
+## Ambient modes
+
+Choose an ambient mode in **Spectral color**. These modes use the current palette,
+smoothing radius and silence settings. The three audio bands are below 250 Hz,
+250 Hz to 2 kHz, and 2 kHz and up. Try the same passage with these settings.
+
+- **Aurora** with Northern Lights and radius 4. Bass drives the drift of the curtains,
+  mids bend their folds and highs bring out fine highlights.

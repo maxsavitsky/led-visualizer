@@ -53,7 +53,7 @@ public class SpectralColorController {
     }
 
     public void initialize() {
-        barsColor.getItems().addAll("Bars' height", "Music mood", "Harmonic Spectrum", "Frequency Gradient");
+        barsColor.getItems().addAll("Bars' height", "Music mood", "Harmonic Spectrum", "Frequency Gradient", "Aurora");
         direction.getItems().addAll("Start to end", "Center to edges", "Edges to center");
         direction.getSelectionModel().select(valid(direction, CoreConfig.gradientDirection));
         invert.setSelected(CoreConfig.gradientInverted);
@@ -199,7 +199,7 @@ public class SpectralColorController {
         CoreConfig.gradientInverted = invert.isSelected();
         boolean frequency = CoreConfig.barsColorMode == StripRenderer.FREQUENCY;
         gradient.setVisible(frequency);
-        harmonic.setVisible(frequency || CoreConfig.barsColorMode == StripRenderer.HARMONIC);
+        harmonic.setVisible(StripRenderer.rgbMode(CoreConfig.barsColorMode));
         radiusText.setText(CoreConfig.harmonicRadius + " LEDs");
         drawPalette();
     }
