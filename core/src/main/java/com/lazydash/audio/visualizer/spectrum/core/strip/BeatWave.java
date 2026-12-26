@@ -9,6 +9,11 @@ final class BeatWave {
     private final double[] distances = new double[CoreConfig.MAX_LED_COUNT];
     private int direction = -1, x, y, count;
     private BeatDetector.Beat last;
+    private WaveStyle.Hit hit;
+    private int ordinal;
+    private WaveStyle style = WaveStyle.DEFAULT;
+
+    void style(WaveStyle value) { style = value; }
     private double randomOrigin, phase, amplitude, width, frontWidth;
 
     void update(BeatDetector.Beat beat, long now, int n) {
@@ -16,6 +21,7 @@ final class BeatWave {
         if (beat != last) {
             randomOrigin = ThreadLocalRandom.current().nextDouble();
             if (d == 4) direction = -1;
+            if (beat != null) hit = new WaveStyle.Hit(beat.strength,ordinal++);
             last = beat;
         }
         if (direction != d || x != CoreConfig.beatX || y != CoreConfig.beatY || count != n) {
@@ -29,7 +35,7 @@ final class BeatWave {
         double smoothing = Math.max(0, Math.min(12, CoreConfig.harmonicRadius))/(double)Math.max(1,n);
         frontWidth = .032 + smoothing;
         width = .035 + .002*CoreConfig.beatDecay + smoothing;
-        amplitude = phase >= 1 ? 0 : beat.strength * CoreConfig.beatStrength/100.0;
+        amplitude = phase >= 1 ? 0 : style.intensity(beat.strength) * CoreConfig.beatStrength/100.0;
     }
 
     static void calculateDistances(double[] distances, int count, int direction, int x, int y, double randomOrigin) {
@@ -53,7 +59,7 @@ final class BeatWave {
         for (int i=0;i<count;i++) distances[i] = (distances[i]-min)/Math.max(1e-9,max-min);
     }
 
-    double position(int i) { return distances[i]; }
+    double position(int i) { return hit == null ? distances[i] : hit.position(style,distances[i]); }
     boolean active() { return amplitude > 0; }
     double mix() { return active() ? Math.min(1, (1-phase)*6) : 0; }
 

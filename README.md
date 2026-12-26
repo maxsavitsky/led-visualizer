@@ -260,3 +260,25 @@ are shared.
   has 72% of its predecessor's intensity. All fronts of one series share an
   origin, including Random origin. Lifetime applies to each front separately.
   At fast tempos, try Every 2nd beat to leave space between series.
+
+### Beat Waves · color, overlap and brightness
+
+Each of the five types remembers its own settings. The starting values reproduce
+the previous output. Position uses the existing spatial gradient. Fixed selects
+one point on the palette. Random per beat, Beat strength and Sequence assign
+a palette position to each launch. Sequence cycles over eight evenly spaced
+positions including both ends. Ripple echoes inherit the initiating hit's color.
+Palette rotation can change the color at a stored position.
+
+For overlapping waves choose Screen (default), Add or Lighten. Screen softens
+overlaps, Add retains headroom above 100% until compression, and Lighten keeps
+the brighter color by HSV value. Classic has a single wave and hides blending.
+For Position and Fixed all waves at a pixel use the same hue, so their levels
+are combined before palette lookup. For per-hit colors the renderer combines
+RGB and scales the channels together to preserve the resulting hue.
+
+Beat to brightness controls how strongly the detected hit changes intensity.
+At 0% even weak beats launch at full configured strength. At 100% the original
+hit strength applies. Gain defaults to 100%, threshold to 60%, and compression
+strength to 0%. The meter shows the fraction above 100% after gain and before
+compression. Compression changes the displayed peaks without lowering the meter.

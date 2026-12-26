@@ -17,6 +17,8 @@ public final class StripRenderer {
     private final BeatWave wave = new BeatWave();
     private final MultipleWaves multiple = new MultipleWaves();
     private int previousWaveType;
+    private String waveSettings;
+    private WaveStyle style = WaveStyle.DEFAULT;
     private BeatDetector.Beat lastBeat;
     public static boolean ambient(int mode) { return mode >= AURORA && mode <= FLUID; }
     public static boolean rgbMode(int mode) { return mode == HARMONIC || mode == FREQUENCY || ambient(mode) || mode == BEAT_WAVES; }
@@ -97,6 +99,15 @@ public final class StripRenderer {
             if (age < 1) pulse = beat.strength * CoreConfig.beatStrength/100.0
                     * Math.exp(-age/(.025+.003*CoreConfig.beatDecay)) * (1-age);
         }
+        if (waves) {
+            String saved = WaveStyle.settings(type);
+            if (!java.util.Objects.equals(saved,waveSettings)) {
+                style = WaveStyle.parse(saved);
+                waveSettings = saved;
+            }
+            if (multi) multiple.style(style,colors);
+            else wave.style(style);
+        }
         if (multi) {
             multiple.update(beat, nowMs, n, radius, type);
             active = multiple.size() > 0;
@@ -166,7 +177,12 @@ public final class StripRenderer {
             }
             if ((reaction & 1) != 0) brightness += pulse*(1-brightness);
             if ((reaction & 2) != 0) position += pulse*(position < .5 ? .5 : -.5);
-            int live = colors.color(position, brightness);
+            if (waves) {
+                double amplified = style.clip.amplify(brightness);
+                if (amplified > 1) over++;
+                brightness = style.clip.compress(amplified);
+            }
+            int live = multi ? multiple.color(i,position,brightness) : colors.color(position, brightness);
             int idle = 0;
             if (mix < 1 && silence == DIM) idle = colors.color(mode == FREQUENCY ? position : .35, .16);
             if (mix < 1 && silence == ANIMATED) {

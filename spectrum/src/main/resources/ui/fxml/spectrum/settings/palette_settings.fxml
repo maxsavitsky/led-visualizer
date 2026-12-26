@@ -59,6 +59,18 @@
         <Slider fx:id="beatDecay" prefWidth="220" blockIncrement="1" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
         <Label fx:id="decayText" GridPane.rowIndex="5" GridPane.columnIndex="2"/>
     </GridPane>
+    <GridPane fx:id="waveStyle" hgap="20" vgap="8">
+        <Label fx:id="blendLabel" text="Wave blending" prefWidth="162"/>
+        <ComboBox fx:id="waveBlend" prefWidth="220" GridPane.columnIndex="1"/>
+        <Label text="Wave color" GridPane.rowIndex="1"/>
+        <ComboBox fx:id="waveColor" prefWidth="220" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+        <Label fx:id="fixedLabel" text="Palette position" GridPane.rowIndex="2"/>
+        <Slider fx:id="fixedPosition" prefWidth="220" blockIncrement="1" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+        <Canvas fx:id="fixedSample" width="38" height="20" GridPane.rowIndex="2" GridPane.columnIndex="2"/>
+        <Label text="Beat to brightness" GridPane.rowIndex="3"/>
+        <Slider fx:id="waveResponse" prefWidth="220" blockIncrement="1" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+        <Label fx:id="responseValue" GridPane.rowIndex="3" GridPane.columnIndex="2"/>
+    </GridPane>
     <GridPane fx:id="compression" hgap="20" vgap="10">
         <Label text="Gain" GridPane.rowIndex="0" prefWidth="162"/>
         <Slider fx:id="gain" min="0" max="200" blockIncrement="1" prefWidth="220" GridPane.rowIndex="0" GridPane.columnIndex="1"/>

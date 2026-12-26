@@ -44,6 +44,7 @@ public class CoreConfig {
     public static volatile String auroraCompression = "";
     public static volatile String cinematicCompression = "";
     public static volatile String fluidCompression = "";
+    public static volatile String classicStyle = "", multipleStyle = "", shockStyle = "", pulseStyle = "", rippleStyle = "";
     public static volatile int waveType = 0;
     public static volatile int shockFlash = 100, rippleCount = 3, rippleIntervalMs = 180;
     // Inactive desktop profiles. The current profile uses the original 6.1 fields.

@@ -12,6 +12,7 @@ import javafx.beans.value.WeakChangeListener;
 import com.lazydash.audio.visualizer.spectrum.core.strip.PaletteFile;
 import com.lazydash.audio.visualizer.spectrum.core.strip.SoftClip;
 import com.lazydash.audio.visualizer.spectrum.core.strip.WaveType;
+import com.lazydash.audio.visualizer.spectrum.core.strip.WaveStyle;
 import javafx.stage.FileChooser;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -93,6 +94,7 @@ public class SpectralColorController {
         waveType.getSelectionModel().select(valid(waveType, CoreConfig.waveType));
         waveType.getSelectionModel().selectedIndexProperty().addListener((o,a,b) -> {
             WaveProfiles.select(b.intValue());
+            loadClip();
             loadWaveControls();
             showRhythm();
         });
@@ -206,16 +208,79 @@ public class SpectralColorController {
         showRhythm();
     }
 
+    public GridPane waveStyle;
+    public ComboBox<String> waveColor, waveBlend;
+    public Slider fixedPosition, waveResponse;
+    public Label fixedLabel, responseValue, blendLabel;
+    public Canvas fixedSample;
+
+    private void initStyle() {
+        waveStyle.managedProperty().bind(waveStyle.visibleProperty());
+        for (var node : waveStyle.getChildren()) node.managedProperty().bind(node.visibleProperty());
+        waveBlend.getItems().addAll("Screen","Add","Lighten");
+        waveColor.getItems().addAll("Position","Fixed","Random per beat","Beat strength","Sequence");
+        waveBlend.valueProperty().addListener((o,a,b) -> saveStyle());
+        waveColor.valueProperty().addListener((o,a,b) -> {
+            boolean fixed = waveColor.getSelectionModel().getSelectedIndex() == WaveStyle.FIXED;
+            fixedLabel.setVisible(fixed);
+            fixedPosition.setVisible(fixed);
+            fixedSample.setVisible(fixed);
+            saveStyle();
+            drawFixed();
+        });
+        fixedPosition.valueProperty().addListener((o,a,b) -> {
+            saveStyle();
+            drawFixed();
+        });
+        waveResponse.valueProperty().addListener((o,a,b) -> saveStyle());
+        responseValue.textProperty().bind(waveResponse.valueProperty().asString("%.0f%%"));
+    }
+
+    private void drawFixed() {
+        if (!waveStyle.isVisible() || !fixedSample.isVisible()) return;
+        var colors = usingMood() ? WindowProperty.moodColors.get() : null;
+        if (colors == null) colors = PaletteBook.current().get(palette.getSelectionModel().getSelectedIndex());
+        int rgb = colors.color(Math.round(fixedPosition.getValue())/100.0,1);
+        var g = fixedSample.getGraphicsContext2D();
+        g.setFill(Color.rgb(rgb>>16,(rgb>>8)&255,rgb&255));
+        g.fillRoundRect(0,0,38,20,6,6);
+    }
+
+    private void saveStyle() {
+        if (loadingClip) return;
+        var clip = new SoftClip((int)Math.round(gain.getValue()),(int)Math.round(threshold.getValue()),
+                (int)Math.round(strength.getValue()));
+        if (CoreConfig.barsColorMode == StripRenderer.BEAT_WAVES) {
+            new WaveStyle(waveBlend.getSelectionModel().getSelectedIndex(),
+                    waveColor.getSelectionModel().getSelectedIndex(), (int)Math.round(fixedPosition.getValue()),
+                    (int)Math.round(waveResponse.getValue()),clip).save(CoreConfig.waveType);
+        } else clip.save(CoreConfig.barsColorMode);
+    }
+
     public Label gainValue, thresholdValue, strengthValue, overLimit;
     private boolean loadingClip;
 
     private void loadClip() {
         int mode = CoreConfig.barsColorMode;
-        compression.setVisible(StripRenderer.ambient(mode));
+        boolean waves = mode == StripRenderer.BEAT_WAVES;
+        waveStyle.setVisible(waves);
+        compression.setVisible(waves || StripRenderer.ambient(mode));
         WindowProperty.overLimitTenths.set(0);
         if (!compression.isVisible()) return;
-        SoftClip settings = SoftClip.parse(SoftClip.settings(mode));
         loadingClip = true;
+        SoftClip settings;
+        if (waves) {
+            var style = WaveStyle.parse(WaveStyle.settings(CoreConfig.waveType));
+            boolean overlap = CoreConfig.waveType != WaveType.CLASSIC;
+            waveBlend.setVisible(overlap);
+            blendLabel.setVisible(overlap);
+            waveBlend.getSelectionModel().select(style.blend);
+            waveColor.getSelectionModel().select(style.color);
+            fixedPosition.setValue(style.fixed);
+            waveResponse.setValue(style.response);
+            settings = style.clip;
+            drawFixed();
+        } else settings = SoftClip.parse(SoftClip.settings(mode));
         gain.setValue(settings.gain());
         threshold.setValue(settings.threshold());
         strength.setValue(settings.strength());
@@ -224,11 +289,7 @@ public class SpectralColorController {
 
     private void bindClip(Slider slider, Label value) {
         value.textProperty().bind(slider.valueProperty().asString("%.0f%%"));
-        slider.valueProperty().addListener((o, a, b) -> {
-            if (!loadingClip) new SoftClip((int) Math.round(gain.getValue()),
-                    (int) Math.round(threshold.getValue()), (int) Math.round(strength.getValue()))
-                    .save(CoreConfig.barsColorMode);
-        });
+        slider.valueProperty().addListener((o,a,b) -> saveStyle());
     }
     public Label radiusText;
     public Canvas swatch;
@@ -272,6 +333,7 @@ public class SpectralColorController {
         harmonic.managedProperty().bind(harmonic.visibleProperty());
         compression.managedProperty().bind(compression.visibleProperty());
         overLimit.textProperty().bind(WindowProperty.overLimitTenths.divide(10.0).asString("%.1f%%"));
+        initStyle();
         initWaves();
         initRhythm();
         bindClip(gain, gainValue);
@@ -423,6 +485,7 @@ public class SpectralColorController {
         deletePalette.setDisable(index < PaletteBook.BUILT_INS);
         var colors = PaletteBook.current().get(index);
         paint(swatch, colors);
+        drawFixed();
         moodStatus.setVisible(usingMood());
         moodSample.setVisible(usingMood());
         if (usingMood()) {
