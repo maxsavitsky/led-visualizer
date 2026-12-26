@@ -23,16 +23,20 @@
             <Button fx:id="deletePalette" text="Delete" onAction="#delete"/>
             <Button fx:id="rotation" onAction="#configureRotation"/>
         </HBox>
-        <Label text="Mood palette" GridPane.rowIndex="5"/>
-        <ComboBox fx:id="mood" prefWidth="220" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
-        <Label fx:id="moodStatus" GridPane.rowIndex="6"/>
-        <Canvas fx:id="moodSample" width="220" height="14" GridPane.rowIndex="6" GridPane.columnIndex="1"/>
-        <Label text="Smoothing radius" GridPane.rowIndex="3"/>
+        <HBox spacing="6" GridPane.rowIndex="3" GridPane.columnSpan="3">
+            <Button fx:id="importPalette" text="Import JSON…" onAction="#importFile"/>
+            <Button fx:id="exportPalette" text="Export JSON…" onAction="#exportFile"/>
+        </HBox>
+        <Label text="Mood palette" GridPane.rowIndex="6"/>
+        <ComboBox fx:id="mood" prefWidth="220" GridPane.columnIndex="1" GridPane.rowIndex="6"/>
+        <Label fx:id="moodStatus" GridPane.rowIndex="7"/>
+        <Canvas fx:id="moodSample" width="220" height="14" GridPane.rowIndex="7" GridPane.columnIndex="1"/>
+        <Label text="Smoothing radius" GridPane.rowIndex="4"/>
         <Slider fx:id="radius" min="0" max="12" majorTickUnit="1" minorTickCount="0" snapToTicks="true"
-                blockIncrement="1" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
-        <Label fx:id="radiusText" GridPane.rowIndex="3" GridPane.columnIndex="2"/>
-        <Label text="During silence" GridPane.rowIndex="4"/>
-        <ComboBox fx:id="silence" prefWidth="220" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                blockIncrement="1" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+        <Label fx:id="radiusText" GridPane.rowIndex="4" GridPane.columnIndex="2"/>
+        <Label text="During silence" GridPane.rowIndex="5"/>
+        <ComboBox fx:id="silence" prefWidth="220" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
     </GridPane>
     <GridPane fx:id="gradient" hgap="20" vgap="10">
         <Label text="Gradient direction" prefWidth="162"/>

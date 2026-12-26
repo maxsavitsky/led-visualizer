@@ -140,3 +140,33 @@ keeps its existing color mapping and color map window setting.
 
 Use the existing Windows Python environment and launch from the project root
 so the recognizer can find color_your_music_mood/main.py and its model files.
+
+## Single-palette JSON files
+
+In **Spectral color**, choose **Harmonic Spectrum** or **Frequency Gradient**.
+**Export JSON…** snapshots the palette selected when you click. During automatic
+rotation this is the destination palette. With Mood palette enabled this is
+the named fallback. **Import JSON…** opens the editor with a copy. Review its
+colors and name before clicking OK. If the name is taken, the editor suggests
+a numbered name. Cancel discards the draft. The normal application shutdown
+writes saved palettes to application.properties.
+
+Version 1 uses one UTF-8 JSON object, at most 16 KiB. The fields are
+`type` (exactly `led-palette`), `version` (integer `1`), `name` (1–64 UTF-16
+code units, excluding control characters and the vertical bar), and `stops`.
+Each of the 1–16 stops has a numeric `position` in [0, 1] and a six-digit
+sRGB `color` in `#RRGGBB` format. Positions must strictly increase. Unknown
+or repeated fields are invalid. Rotation, mode and audio settings stay local.
+
+```json
+{
+  "type": "led-palette",
+  "version": 1,
+  "name": "Lagoon",
+  "stops": [
+    {"position": 0.0, "color": "#192680"},
+    {"position": 0.4, "color": "#00C5CF"},
+    {"position": 1.0, "color": "#A1FFCD"}
+  ]
+}
+```

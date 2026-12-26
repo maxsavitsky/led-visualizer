@@ -71,19 +71,29 @@ public final class PaletteBook {
         return gradients.get(index >= 0 && index < gradients.size() ? index : 0);
     }
 
+    static boolean validName(String name) {
+        return name != null && name.length() <= 64 && !name.trim().isEmpty()
+                && !name.matches("(?s).*[|\\p{Cntrl}].*") && java.nio.charset.StandardCharsets.UTF_8.newEncoder().canEncode(name);
+    }
+
     public boolean available(String name, int editing) {
-        if (name.trim().isEmpty() || name.length() > 64 || name.matches("(?s).*[|\\p{Cntrl}].*")) return false;
+        if (!validName(name)) return false;
         for (int i = 0; i < names.size(); i++)
             if (i != editing && names.get(i).equalsIgnoreCase(name.trim())) return false;
         return true;
     }
 
     public String unique(String base) {
-        if (base.trim().isEmpty() || base.matches("(?s).*[|\\p{Cntrl}].*")) throw new IllegalArgumentException();
-        base = base.substring(0, Math.min(58, base.length()));
-        String candidate = base;
-        for (int i = 2; !available(candidate, -1); i++) candidate = base + " " + i;
-        return candidate;
+        if (!validName(base)) throw new IllegalArgumentException();
+        base = base.trim();
+        if (available(base, -1)) return base;
+        for (int i = 2; ; i++) {
+            String suffix = " " + i;
+            int end = Math.min(64 - suffix.length(), base.length());
+            if (Character.isHighSurrogate(base.charAt(end - 1))) end--;
+            String candidate = base.substring(0, end).trim() + suffix;
+            if (available(candidate, -1)) return candidate;
+        }
     }
 
     public int save(int index, String name, ColorGradient gradient) {
