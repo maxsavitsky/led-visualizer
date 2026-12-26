@@ -22,6 +22,7 @@ public class CoreConfig {
 
     public static volatile int barsColorMode = 0;
     public static volatile String fusionLayers = "";
+    public static volatile String presetLibrary = "", activePreset = "", fusionBackup = "";
     // One bit per renderer mode. Only deviations from its default are persisted.
     public static volatile int chartOverrides = 0;
 

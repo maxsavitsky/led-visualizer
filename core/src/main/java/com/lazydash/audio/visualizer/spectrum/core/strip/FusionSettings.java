@@ -35,7 +35,7 @@ public final class FusionSettings {
         public boolean enabled;
         public int intensity, blend, palette = SHARED;
 
-        private Layer(int id, int mode, boolean enabled, int intensity, int blend) {
+        Layer(int id, int mode, boolean enabled, int intensity, int blend) {
             this.id = id;
             this.mode = mode;
             copyFromMode();
