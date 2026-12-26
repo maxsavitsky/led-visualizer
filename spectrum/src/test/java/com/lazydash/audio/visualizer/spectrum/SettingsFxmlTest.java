@@ -1,0 +1,47 @@
+package com.lazydash.audio.visualizer.spectrum;
+
+import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
+import com.lazydash.audio.visualizer.spectrum.system.config.WindowProperty;
+import com.lazydash.audio.visualizer.spectrum.ui.fxml.spectrum.SettingsController;
+import javafx.application.Platform;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import org.junit.Test;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import static org.junit.Assert.*;
+
+public class SettingsFxmlTest {
+    @Test public void selectSpectralColorAndFollowRotation() throws Exception {
+        System.setProperty("glass.platform", "Headless");
+        System.setProperty("prism.order", "sw");
+        Platform.startup(() -> {});
+        int original = CoreConfig.harmonicPalette;
+        try {
+            var task = new FutureTask<Void>(() -> {
+                var loader = new FXMLLoader(getClass().getResource("/ui/fxml/spectrum/spectrum.fxml"));
+                loader.load();
+                SettingsController settings = loader.getController();
+                Label tab = settings.sideBarSettings.getChildren().stream().map(Label.class::cast)
+                        .filter(label -> label.getText().equals("Spectral color")).findFirst().orElseThrow();
+                settings.select(tab);
+                ComboBox<?> picker = (ComboBox<?>) settings.centerPane.lookup("#palette");
+                assertNotNull("The actual Spectral color panel must load", picker);
+                assertNotNull(settings.centerPane.lookup("#rotation"));
+                WindowProperty.paletteIndex.set(2);
+                assertEquals(2, picker.getSelectionModel().getSelectedIndex());
+                assertEquals(original, CoreConfig.harmonicPalette);
+                picker.getSelectionModel().select(3);
+                assertEquals(3, CoreConfig.harmonicPalette);
+                WindowProperty.paletteIndex.set(-1);
+                return null;
+            });
+            Platform.runLater(task);
+            task.get(20, TimeUnit.SECONDS);
+        } finally {
+            CoreConfig.harmonicPalette = original;
+            Platform.exit();
+        }
+    }
+}
