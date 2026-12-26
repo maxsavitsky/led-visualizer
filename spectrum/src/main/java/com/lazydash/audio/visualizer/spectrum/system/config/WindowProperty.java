@@ -9,6 +9,7 @@ import javafx.beans.property.SimpleIntegerProperty;
 
 public class WindowProperty {
     public static final ObjectProperty<ColorGradient> moodColors = new SimpleObjectProperty<>();
+    public static final IntegerProperty overLimitTenths = new SimpleIntegerProperty();
     public static final IntegerProperty paletteIndex = new SimpleIntegerProperty(-1);
     public static ReadOnlyDoubleProperty widthProperty;
     public static ReadOnlyDoubleProperty heightProperty;

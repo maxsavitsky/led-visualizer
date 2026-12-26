@@ -11,6 +11,12 @@ public final class StripFrame {
     private final boolean silent;
     private final int paletteIndex;
     private final long selectionRevision;
+    private final int meterMode, overLimitTenths;
+
+    /** Percentage in tenths, before compression. Discard frames from a previous mode. */
+    public int overLimitTenths(int mode) {
+        return mode == meterMode ? overLimitTenths : 0;
+    }
 
     /** The destination is selected as soon as its transition starts. Ignore queued pre-click frames. */
     public int paletteIndex() {
@@ -18,6 +24,13 @@ public final class StripFrame {
     }
 
     StripFrame(byte[] rgb, byte[] spectrumPacket, boolean silent, int paletteIndex, long selectionRevision) {
+        this(rgb, spectrumPacket, silent, paletteIndex, selectionRevision, -1, 0);
+    }
+
+    StripFrame(byte[] rgb, byte[] spectrumPacket, boolean silent, int paletteIndex, long selectionRevision,
+               int meterMode, int overLimitTenths) {
+        this.meterMode = meterMode;
+        this.overLimitTenths = overLimitTenths;
         this.paletteIndex = paletteIndex;
         this.selectionRevision = selectionRevision;
         this.rgb = rgb;
@@ -36,6 +49,12 @@ public final class StripFrame {
         int i = total >= n ? Math.min(bar, n - 1)
                 : (int) Math.round(bar * (n - 1.0) / Math.max(1, total - 1));
         return color(i);
+    }
+
+    /** HSV value of the final pixel, including palette and silence transitions. */
+    public double brightness(int i) {
+        int j = i * 3;
+        return Math.max(rgb[j] & 255, Math.max(rgb[j+1] & 255, rgb[j+2] & 255)) / 255.0;
     }
 
     public int color(int i) {

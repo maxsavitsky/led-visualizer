@@ -10,6 +10,7 @@ import com.lazydash.audio.visualizer.spectrum.core.strip.ColorGradient;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import com.lazydash.audio.visualizer.spectrum.core.strip.PaletteFile;
+import com.lazydash.audio.visualizer.spectrum.core.strip.SoftClip;
 import javafx.stage.FileChooser;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -19,7 +20,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.paint.Color;
 
 public class SpectralColorController {
-    public ComboBox<String> barsColor, preview, silence, direction;
+    public ComboBox<String> barsColor, chart, preview, silence, direction;
     public ComboBox<String> palette, mood;
     public Label paletteLabel, moodStatus;
     public Canvas moodSample;
@@ -33,7 +34,32 @@ public class SpectralColorController {
     public Button editPalette, deletePalette, rotation;
     public CheckBox showWindowCheckBox, invert;
     public GridPane harmonic, gradient;
-    public Slider radius;
+    public Slider radius, gain, threshold, strength;
+    public GridPane compression;
+    public Label gainValue, thresholdValue, strengthValue, overLimit;
+    private boolean loadingClip;
+
+    private void loadClip() {
+        int mode = CoreConfig.barsColorMode;
+        compression.setVisible(StripRenderer.ambient(mode));
+        WindowProperty.overLimitTenths.set(0);
+        if (!compression.isVisible()) return;
+        SoftClip settings = SoftClip.parse(SoftClip.settings(mode));
+        loadingClip = true;
+        gain.setValue(settings.gain());
+        threshold.setValue(settings.threshold());
+        strength.setValue(settings.strength());
+        loadingClip = false;
+    }
+
+    private void bindClip(Slider slider, Label value) {
+        value.textProperty().bind(slider.valueProperty().asString("%.0f%%"));
+        slider.valueProperty().addListener((o, a, b) -> {
+            if (!loadingClip) new SoftClip((int) Math.round(gain.getValue()),
+                    (int) Math.round(threshold.getValue()), (int) Math.round(strength.getValue()))
+                    .save(CoreConfig.barsColorMode);
+        });
+    }
     public Label radiusText;
     public Canvas swatch;
 
@@ -53,11 +79,12 @@ public class SpectralColorController {
     }
 
     public void initialize() {
-        barsColor.getItems().addAll("Bars' height", "Music mood", "Harmonic Spectrum", "Frequency Gradient");
+        barsColor.getItems().addAll("Bars' height", "Music mood", "Harmonic Spectrum", "Frequency Gradient", "Aurora", "Cinematic", "Fluid");
         direction.getItems().addAll("Start to end", "Center to edges", "Edges to center");
         direction.getSelectionModel().select(valid(direction, CoreConfig.gradientDirection));
         invert.setSelected(CoreConfig.gradientInverted);
         gradient.managedProperty().bind(gradient.visibleProperty());
+        chart.getItems().addAll("Spectrum", "Effect");
         preview.getItems().addAll("Strip", "Room");
         mood.getItems().addAll("Off", "Monochromatic", "Analogous", "Complementary", "Triadic");
         mood.getSelectionModel().select(valid(mood, CoreConfig.moodScheme));
@@ -73,9 +100,22 @@ public class SpectralColorController {
         showWindowCheckBox.setSelected(CoreConfig.showColorMapWindow);
         rotationLabel();
         harmonic.managedProperty().bind(harmonic.visibleProperty());
+        compression.managedProperty().bind(compression.visibleProperty());
+        overLimit.textProperty().bind(WindowProperty.overLimitTenths.divide(10.0).asString("%.1f%%"));
+        bindClip(gain, gainValue);
+        bindClip(threshold, thresholdValue);
+        bindClip(strength, strengthValue);
+        loadClip();
         direction.setOnAction(e -> apply());
         invert.setOnAction(e -> apply());
-        barsColor.setOnAction(e -> apply());
+        chart.getSelectionModel().select(CoreConfig.effectChart() ? 1 : 0);
+        chart.getSelectionModel().selectedIndexProperty().addListener((o, a, b) ->
+                CoreConfig.setEffectChart(b.intValue() == 1));
+        barsColor.getSelectionModel().selectedIndexProperty().addListener((o, a, b) -> {
+            apply();
+            loadClip();
+            chart.getSelectionModel().select(CoreConfig.effectChart() ? 1 : 0);
+        });
         preview.setOnAction(e -> apply());
         palette.getSelectionModel().selectedIndexProperty().addListener((o, old, selected) -> {
             int index = selected.intValue();
@@ -199,7 +239,7 @@ public class SpectralColorController {
         CoreConfig.gradientInverted = invert.isSelected();
         boolean frequency = CoreConfig.barsColorMode == StripRenderer.FREQUENCY;
         gradient.setVisible(frequency);
-        harmonic.setVisible(frequency || CoreConfig.barsColorMode == StripRenderer.HARMONIC);
+        harmonic.setVisible(StripRenderer.rgbMode(CoreConfig.barsColorMode));
         radiusText.setText(CoreConfig.harmonicRadius + " LEDs");
         drawPalette();
     }

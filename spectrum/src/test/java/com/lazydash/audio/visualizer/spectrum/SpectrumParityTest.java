@@ -29,6 +29,12 @@ public class SpectrumParityTest {
             compareSpectrum();
             CoreConfig.barsColorMode = StripRenderer.FREQUENCY;
             compareSpectrum();
+            CoreConfig.barsColorMode = StripRenderer.AURORA;
+            compareSpectrum();
+            CoreConfig.barsColorMode = StripRenderer.CINEMATIC;
+            compareSpectrum();
+            CoreConfig.barsColorMode = StripRenderer.FLUID;
+            compareSpectrum();
         } finally {
             CoreConfig.barsColorMode = mode;
             CoreConfig.octave = octave;
@@ -56,7 +62,7 @@ public class SpectrumParityTest {
             var expected = desktop.getFrequencyBarList();
             var actual = mobile.getFrequencyBarList();
             assertEquals(296, expected.size());
-            if (CoreConfig.barsColorMode == StripRenderer.HARMONIC || CoreConfig.barsColorMode == StripRenderer.FREQUENCY) {
+            if (StripRenderer.rgbMode(CoreConfig.barsColorMode)) {
                 var rgb = new StripRenderer().render(expected, 0).rgb();
                 assertArrayEquals(rgb, new StripRenderer().render(actual, 0).rgb());
                 assertEquals(hz == 0, java.util.Arrays.equals(rgb, new byte[852]));

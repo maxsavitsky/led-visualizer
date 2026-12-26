@@ -47,6 +47,43 @@ public class SettingsFxmlTest {
                 assertTrue(settings.centerPane.lookup("#rotation").isDisabled());
                 mood.getSelectionModel().select(0);
                 assertEquals(3, picker.getSelectionModel().getSelectedIndex());
+                ComboBox<?> modes = (ComboBox<?>) settings.centerPane.lookup("#barsColor");
+                int initial = CoreConfig.barsColorMode;
+                assertEquals(java.util.List.of("Bars' height", "Music mood", "Harmonic Spectrum",
+                        "Frequency Gradient", "Aurora", "Cinematic", "Fluid"), modes.getItems());
+                for (int i = 4; i <= 6; i++) {
+                    modes.getSelectionModel().select(i);
+                    assertEquals(i, CoreConfig.barsColorMode);
+                    assertTrue(settings.centerPane.lookup("#harmonic").isVisible());
+                    assertFalse(settings.centerPane.lookup("#gradient").isVisible());
+                }
+                var gain = (javafx.scene.control.Slider) settings.centerPane.lookup("#gain");
+                assertTrue(settings.centerPane.lookup("#compression").isVisible());
+                gain.setValue(172);
+                modes.getSelectionModel().select(4);
+                assertEquals(100, gain.getValue(), .01);
+                modes.getSelectionModel().select(6);
+                assertEquals(172, gain.getValue(), .01);
+                gain.setValue(100);
+                WindowProperty.overLimitTenths.set(123);
+                assertTrue(((Label) settings.centerPane.lookup("#overLimit")).getText().replace(',', '.').equals("12.3%"));
+                ComboBox<?> chart = (ComboBox<?>) settings.centerPane.lookup("#chart");
+                assertEquals("Effect", chart.getValue());
+                chart.getSelectionModel().select(0);
+                assertFalse(CoreConfig.effectChart());
+                modes.getSelectionModel().select(4);
+                assertEquals("Effect", chart.getValue());
+                modes.getSelectionModel().select(0);
+                assertEquals("Spectrum", chart.getValue());
+                assertFalse(settings.centerPane.lookup("#compression").isVisible());
+                chart.getSelectionModel().select(1);
+                assertTrue(CoreConfig.effectChart());
+                modes.getSelectionModel().select(6);
+                assertEquals("Spectrum", chart.getValue());
+                modes.getSelectionModel().select(0);
+                assertEquals("Effect", chart.getValue());
+                CoreConfig.chartOverrides = 0;
+                modes.getSelectionModel().select(initial);
                 return null;
             });
             Platform.runLater(task);
