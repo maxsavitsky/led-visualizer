@@ -47,6 +47,17 @@ public class SettingsFxmlTest {
                 assertTrue(settings.centerPane.lookup("#rotation").isDisabled());
                 mood.getSelectionModel().select(0);
                 assertEquals(3, picker.getSelectionModel().getSelectedIndex());
+                ComboBox<?> modes = (ComboBox<?>) settings.centerPane.lookup("#barsColor");
+                int initial = CoreConfig.barsColorMode;
+                assertEquals(java.util.List.of("Bars' height", "Music mood", "Harmonic Spectrum",
+                        "Frequency Gradient", "Aurora", "Cinematic", "Fluid"), modes.getItems());
+                for (int i = 4; i <= 6; i++) {
+                    modes.getSelectionModel().select(i);
+                    assertEquals(i, CoreConfig.barsColorMode);
+                    assertTrue(settings.centerPane.lookup("#harmonic").isVisible());
+                    assertFalse(settings.centerPane.lookup("#gradient").isVisible());
+                }
+                modes.getSelectionModel().select(initial);
                 return null;
             });
             Platform.runLater(task);

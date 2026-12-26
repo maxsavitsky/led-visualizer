@@ -53,7 +53,7 @@ public class SpectralColorController {
     }
 
     public void initialize() {
-        barsColor.getItems().addAll("Bars' height", "Music mood", "Harmonic Spectrum", "Frequency Gradient", "Aurora", "Cinematic");
+        barsColor.getItems().addAll("Bars' height", "Music mood", "Harmonic Spectrum", "Frequency Gradient", "Aurora", "Cinematic", "Fluid");
         direction.getItems().addAll("Start to end", "Center to edges", "Edges to center");
         direction.getSelectionModel().select(valid(direction, CoreConfig.gradientDirection));
         invert.setSelected(CoreConfig.gradientInverted);
@@ -75,7 +75,7 @@ public class SpectralColorController {
         harmonic.managedProperty().bind(harmonic.visibleProperty());
         direction.setOnAction(e -> apply());
         invert.setOnAction(e -> apply());
-        barsColor.setOnAction(e -> apply());
+        barsColor.getSelectionModel().selectedIndexProperty().addListener((o, a, b) -> apply());
         preview.setOnAction(e -> apply());
         palette.getSelectionModel().selectedIndexProperty().addListener((o, old, selected) -> {
             int index = selected.intValue();

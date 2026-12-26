@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class AmbientFieldTest {
     private final int oldMode = CoreConfig.barsColorMode, oldIdle = CoreConfig.harmonicSilence;
-    private static IntStream modes() { return IntStream.of(StripRenderer.AURORA, StripRenderer.CINEMATIC); }
+    private static IntStream modes() { return IntStream.of(StripRenderer.AURORA, StripRenderer.CINEMATIC, StripRenderer.FLUID); }
 
     @AfterEach void restore() {
         CoreConfig.barsColorMode = oldMode;

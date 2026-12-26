@@ -180,3 +180,4 @@ smoothing radius and silence settings. The three audio bands are below 250 Hz,
 - **Aurora** with Northern Lights and radius 4. Bass drives the drift of the curtains,
   mids bend their folds and highs bring out fine highlights.
 - **Cinematic** with Sunset and radius 4. Bass broadens the main glow, mids warm its color and highs illuminate a second, smaller area.
+- **Fluid** with Ocean and radius 4. Bass, mids and treble feed three drifting streams of color that mix where they meet.

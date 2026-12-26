@@ -11,6 +11,7 @@ final class AmbientField {
     final double[] position = new double[MAX_LED_COUNT], light = new double[MAX_LED_COUNT];
     private final double[] hue = new double[MAX_LED_COUNT], intensity = new double[MAX_LED_COUNT];
     private final Band bass = new Band(), mids = new Band(), highs = new Band();
+    private final FluidField fluid = new FluidField();
     private long last;
     private double phase, mix;
     private boolean initialized;
@@ -34,6 +35,7 @@ final class AmbientField {
     }
 
     void reset() {
+        fluid.reset();
         initialized = false;
         phase = mix = bass.envelope = mids.envelope = highs.envelope = 0;
     }
@@ -59,11 +61,16 @@ final class AmbientField {
         bass.step(dt, slow ? .25 : .065, slow ? .95 : .42);
         mids.step(dt, slow ? .35 : .12, slow ? 1.1 : .55);
         highs.step(dt, slow ? .18 : .045, slow ? .75 : .28);
-        if (mix == 0) return active;
+        if (mix == 0) {
+            if (mode == StripRenderer.FLUID) fluid.reset();
+            return active;
+        }
 
         double b = Math.sqrt(bass.envelope), m = Math.sqrt(mids.envelope), h = Math.sqrt(highs.envelope);
         phase += dt * (.55 + .85*b + .42*m + .18*h);
-        for (int i = 0; i < n; i++) {
+        if (mode == StripRenderer.FLUID) {
+            fluid.step(n, dt, phase, b, m, h, hue, intensity);
+        } else for (int i = 0; i < n; i++) {
             double x = i / (double) Math.max(1, n-1);
             if (slow) cinematic(i, x, b, m, h);
             else aurora(i, x, b, m, h);
