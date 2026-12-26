@@ -29,6 +29,8 @@ public final class StripRenderer {
     }
 
     public static final int DARK = 0, DIM = 1, ANIMATED = 2;
+    private String clipSettings;
+    private SoftClip clip = SoftClip.DEFAULT;
     private final AmbientField field = new AmbientField();
     private final PaletteRotation colors = new PaletteRotation();
     private final double[] input = new double[MAX_LED_COUNT];
@@ -103,13 +105,29 @@ public final class StripRenderer {
             }
         }
         double mix = hadSound ? Math.max(0, 1 - (nowMs-lastSoundMs) / 500.0) : 0;
-        if (ambient) mix = field.mix();
+        int over = 0;
+        if (ambient) {
+            mix = field.mix();
+            String settings = SoftClip.settings(mode);
+            if (!java.util.Objects.equals(clipSettings, settings)) {
+                clipSettings = settings;
+                clip = SoftClip.parse(settings);
+            }
+        }
         byte[] rgb = new byte[MAX_LED_COUNT * 3];
         for (int i = 0; i < n; i++) {
             double level = energy[i];
             double position = ambient ? field.position[i]
                     : mode == FREQUENCY ? gradientPosition(i, n, direction, inverted) : level;
-            int live = colors.color(position, ambient ? field.light[i] : Math.sqrt(level));
+            double brightness;
+            if (ambient) {
+                double amplified = clip.amplify(field.light[i]);
+                if (mix > 0 && amplified > 1) over++;
+                brightness = clip.compress(amplified);
+            } else {
+                brightness = Math.sqrt(level);
+            }
+            int live = colors.color(position, brightness);
             int idle = 0;
             if (mix < 1 && silence == DIM) idle = colors.color(mode == FREQUENCY ? position : .35, .16);
             if (mix < 1 && silence == ANIMATED) {
@@ -122,7 +140,8 @@ public final class StripRenderer {
                 rgb[i*3+c] = (byte) Math.round(b + (a-b)*mix);
             }
         }
-        previous = new StripFrame(rgb, null, !active, colors.target(), colors.revision());
+        previous = new StripFrame(rgb, null, !active, colors.target(), colors.revision(),
+                mode, n > 0 ? (int) Math.round(1000.0 * over / n) : 0);
         return previous;
     }
 }

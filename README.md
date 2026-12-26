@@ -189,3 +189,14 @@ colors and heights (HSV value, the largest RGB channel). Effect shows one bar
 per LED and hides frequency labels. Aurora, Cinematic and Fluid default to Effect.
 The other modes default to Spectrum. Each mode remembers its own choice.
 This setting only affects the chart. The LED preview and transmitted frames are unchanged.
+
+### Ambient brightness
+
+Aurora, Cinematic and Fluid each remember gain (0–200%), compression threshold
+(10–95%) and strength (0–100%). Defaults are 100%, 60% and 100%. After spatial
+smoothing, gain scales the live intensity. Above the threshold, an exponential
+curve approaches full brightness. Strength blends this curve with the original
+hard limit. Set strength to 0% and gain to 100% to reproduce the original output.
+The meter counts LEDs above 100% after gain and before compression, palette
+lookup and the silence transition. It reads zero once the live layer fades out.
+It does not measure remaining clipping or physical LED brightness.

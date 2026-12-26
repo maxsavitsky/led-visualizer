@@ -40,6 +40,9 @@ public class CoreConfig {
     public static volatile String paletteRotation = "";
     public static volatile String customPalettes = "";
     public static volatile int harmonicPalette = 0;
+    public static volatile String auroraCompression = "";
+    public static volatile String cinematicCompression = "";
+    public static volatile String fluidCompression = "";
     public static volatile int harmonicRadius = 4;
     public static volatile int harmonicSilence = 0;
     public static volatile boolean roomPreview = false;
