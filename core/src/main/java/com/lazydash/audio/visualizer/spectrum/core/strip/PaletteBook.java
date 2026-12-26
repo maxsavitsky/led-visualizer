@@ -55,6 +55,8 @@ public final class PaletteBook {
     }
 
     public static void preview(ColorGradient gradient) { preview = gradient; }
+    static ColorGradient draft() { return preview; }
+    public int size() { return names.size(); }
     public String[] names() { return names.toArray(new String[0]); }
     public ColorGradient get(int index) {
         return gradients.get(index >= 0 && index < gradients.size() ? index : 0);
@@ -83,6 +85,7 @@ public final class PaletteBook {
 
     public int delete(int index) {
         if (index < BUILT_INS || index >= names.size()) throw new IllegalArgumentException();
+        RotationSettings.current().remove(index);
         return publish(index, null, null);
     }
 

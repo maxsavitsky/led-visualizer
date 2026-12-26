@@ -3,6 +3,7 @@ package com.lazydash.audio.visualizer.spectrum.ui.fxml.spectrum.settings;
 import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
 import com.lazydash.audio.visualizer.spectrum.core.strip.PaletteBook;
 import com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer;
+import com.lazydash.audio.visualizer.spectrum.core.strip.RotationSettings;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
@@ -11,7 +12,7 @@ import javafx.scene.paint.Color;
 public class SpectralColorController {
     public ComboBox<String> barsColor, preview, silence, direction;
     public ComboBox<String> palette;
-    public Button editPalette, deletePalette;
+    public Button editPalette, deletePalette, rotation;
     public CheckBox showWindowCheckBox, invert;
     public GridPane harmonic, gradient;
     public Slider radius;
@@ -33,6 +34,7 @@ public class SpectralColorController {
         silence.getSelectionModel().select(valid(silence, CoreConfig.harmonicSilence));
         radius.setValue(CoreConfig.harmonicRadius);
         showWindowCheckBox.setSelected(CoreConfig.showColorMapWindow);
+        rotationLabel();
         harmonic.managedProperty().bind(harmonic.visibleProperty());
         direction.setOnAction(e -> apply());
         invert.setOnAction(e -> apply());
@@ -49,7 +51,18 @@ public class SpectralColorController {
         return index >= 0 && index < box.getItems().size() ? index : 0;
     }
 
+    private void rotationLabel() {
+        var settings = RotationSettings.current();
+        rotation.setText(settings.enabled ? "Auto · " + settings.interval + " s" : "Auto · Off");
+    }
+
+    public void configureRotation() {
+        RotationDialog.show(palette.getScene().getWindow());
+        rotationLabel();
+    }
+
     private void refresh(int index) {
+        rotationLabel();
         palette.setOnAction(null);
         palette.getItems().setAll(PaletteBook.current().names());
         palette.getSelectionModel().select(index);
