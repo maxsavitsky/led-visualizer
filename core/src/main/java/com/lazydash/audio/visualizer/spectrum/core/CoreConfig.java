@@ -21,6 +21,18 @@ public class CoreConfig {
     public static int hzLabelHeight = 20;
 
     public static volatile int barsColorMode = 0;
+    // One bit per renderer mode. Only deviations from its default are persisted.
+    public static volatile int chartOverrides = 0;
+
+    public static boolean effectChart() {
+        int mode = barsColorMode;
+        return com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer.ambient(mode)
+                ^ ((chartOverrides & (1 << mode)) != 0);
+    }
+
+    public static void setEffectChart(boolean effect) {
+        if (effect != effectChart()) chartOverrides ^= 1 << barsColorMode;
+    }
     public static volatile int gradientDirection = 0;
     public static volatile boolean gradientInverted = false;
     public static volatile int moodScheme = 0;

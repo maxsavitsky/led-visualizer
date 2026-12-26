@@ -19,7 +19,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.paint.Color;
 
 public class SpectralColorController {
-    public ComboBox<String> barsColor, preview, silence, direction;
+    public ComboBox<String> barsColor, chart, preview, silence, direction;
     public ComboBox<String> palette, mood;
     public Label paletteLabel, moodStatus;
     public Canvas moodSample;
@@ -58,6 +58,7 @@ public class SpectralColorController {
         direction.getSelectionModel().select(valid(direction, CoreConfig.gradientDirection));
         invert.setSelected(CoreConfig.gradientInverted);
         gradient.managedProperty().bind(gradient.visibleProperty());
+        chart.getItems().addAll("Spectrum", "Effect");
         preview.getItems().addAll("Strip", "Room");
         mood.getItems().addAll("Off", "Monochromatic", "Analogous", "Complementary", "Triadic");
         mood.getSelectionModel().select(valid(mood, CoreConfig.moodScheme));
@@ -75,7 +76,13 @@ public class SpectralColorController {
         harmonic.managedProperty().bind(harmonic.visibleProperty());
         direction.setOnAction(e -> apply());
         invert.setOnAction(e -> apply());
-        barsColor.getSelectionModel().selectedIndexProperty().addListener((o, a, b) -> apply());
+        chart.getSelectionModel().select(CoreConfig.effectChart() ? 1 : 0);
+        chart.getSelectionModel().selectedIndexProperty().addListener((o, a, b) ->
+                CoreConfig.setEffectChart(b.intValue() == 1));
+        barsColor.getSelectionModel().selectedIndexProperty().addListener((o, a, b) -> {
+            apply();
+            chart.getSelectionModel().select(CoreConfig.effectChart() ? 1 : 0);
+        });
         preview.setOnAction(e -> apply());
         palette.getSelectionModel().selectedIndexProperty().addListener((o, old, selected) -> {
             int index = selected.intValue();

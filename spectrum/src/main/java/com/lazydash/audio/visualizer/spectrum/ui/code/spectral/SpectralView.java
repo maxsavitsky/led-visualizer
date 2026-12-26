@@ -12,14 +12,11 @@ import javafx.geometry.Pos;
 import javafx.geometry.VPos;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class SpectralView extends GridPane {
-    private static final Logger LOGGER = LoggerFactory.getLogger(SpectralView.class);
     private List<FrequencyView> frequencyViewList = new ArrayList<>();
 
     public final StripPreview preview = new StripPreview();
@@ -63,43 +60,41 @@ public class SpectralView extends GridPane {
                 TimeUnit.NANOSECONDS.toMillis(System.nanoTime())));
         WindowProperty.paletteIndex.set(frame == null ? -1 : frame.paletteIndex());
         preview.draw(frame, getScene().getHeight());
-        this.setHgap(CoreConfig.barGap);
-
-        if (frequencyBarList.size() != frequencyViewList.size()) {
-            createBars(frequencyBarList);
-            updateBars(frequencyBarList);
-            LOGGER.info("create bars: " + frequencyBarList.size());
-
-        } else {
-            updateBars(frequencyBarList);
-//            LOGGER.info("update bars");
+        boolean effect = CoreConfig.effectChart();
+        setSnapToPixel(!effect);
+        // Match the ten-pixel margins and fractional pitch of the linear strip preview.
+        double pitch = Math.max(0, getWidth() - 20) / CoreConfig.MAX_LED_COUNT;
+        setHgap(effect ? Math.min(CoreConfig.barGap, Math.max(0, pitch - 1)) : CoreConfig.barGap);
+        int count = effect ? CoreConfig.MAX_LED_COUNT : frequencyBarList.size();
+        if (count != frequencyViewList.size()) createBars(count);
+        for (int i = 0; i < count; i++) {
+            FrequencyView view = frequencyViewList.get(i);
+            var rectangle = view.getRectangle();
+            double height;
+            if (effect) {
+                view.getHzLabel().setText("");
+                rectangle.setFill(frame == null ? Color.BLACK : StripPreview.color(frame.color(i)));
+                height = frame == null ? 0 : frame.brightness(i);
+            } else {
+                FrequencyBar bar = frequencyBarList.get(i);
+                view.setHzValue(bar.getHz());
+                var color = bar.getColor();
+                rectangle.setFill(frame != null && frame.isRgb()
+                        ? StripPreview.color(frame.barColor(i, count))
+                        : Color.hsb(color.hue(), color.saturation(), color.brightness(), color.opacity()));
+                height = bar.getHeightRatio();
+            }
+            rectangle.setHeight(Math.round(height * Math.max(0, getHeight() - CoreConfig.hzLabelHeight)));
+            rectangle.setWidth(effect ? pitch - getHgap()
+                    : Math.max(0, (int) (getWidth() / count) - CoreConfig.barGap));
         }
     }
 
-    private void updateBars(List<FrequencyBar> frequencyBarList) {
-        for (int i = 0; i < frequencyViewList.size(); i++) {
-            FrequencyView frequencyView = frequencyViewList.get(i);
-            FrequencyBar frequencyBar = frequencyBarList.get(i);
-
-            frequencyView.setHzValue(frequencyBar.getHz());
-
-            var color = frequencyBar.getColor();
-            frequencyView.getRectangle().setFill(frame != null && frame.isRgb()
-                    ? StripPreview.color(frame.barColor(i, frequencyBarList.size())) : Color.hsb(
-                    color.hue(), color.saturation(), color.brightness(), color.opacity()));
-            // rounding is needed because of the subpixel rendering
-            frequencyView.getRectangle().setHeight(Math.round(frequencyBar.getHeightRatio() * Math.max(0, getHeight() - CoreConfig.hzLabelHeight)));
-
-            int rectangleWidth = (int) (this.getWidth() / frequencyViewList.size()) - CoreConfig.barGap;
-            frequencyView.getRectangle().setWidth(Math.max(0, rectangleWidth));
-        }
-    }
-
-    private void createBars(List<FrequencyBar> frequencyBarList) {
+    private void createBars(int count) {
         frequencyViewList.clear();
         this.getChildren().clear();
 
-        for (int i = 0; i < frequencyBarList.size(); i++) {
+        for (int i = 0; i < count; i++) {
             FrequencyView frequencyView = new FrequencyView();
             frequencyViewList.add(frequencyView);
 

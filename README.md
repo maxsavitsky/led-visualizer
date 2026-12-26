@@ -181,3 +181,11 @@ smoothing radius and silence settings. The three audio bands are below 250 Hz,
   mids bend their folds and highs bring out fine highlights.
 - **Cinematic** with Sunset and radius 4. Bass broadens the main glow, mids warm its color and highs illuminate a second, smaller area.
 - **Fluid** with Ocean and radius 4. Bass, mids and treble feed three drifting streams of color that mix where they meet.
+
+### Bar height
+
+Under Spectral color, choose Spectrum for FFT levels or Effect for the final LED
+colors and heights (HSV value, the largest RGB channel). Effect shows one bar
+per LED and hides frequency labels. Aurora, Cinematic and Fluid default to Effect.
+The other modes default to Spectrum. Each mode remembers its own choice.
+This setting only affects the chart. The LED preview and transmitted frames are unchanged.

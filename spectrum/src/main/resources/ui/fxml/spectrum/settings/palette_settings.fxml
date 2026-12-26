@@ -8,8 +8,10 @@
     <GridPane hgap="20" vgap="10">
         <Label text="Visualization mode" prefWidth="162"/>
         <ComboBox fx:id="barsColor" prefWidth="220" GridPane.columnIndex="1"/>
-        <Label text="LED preview" GridPane.rowIndex="1"/>
-        <ComboBox fx:id="preview" prefWidth="220" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+        <Label text="Bar height" GridPane.rowIndex="1"/>
+        <ComboBox fx:id="chart" prefWidth="220" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+        <Label text="LED preview" GridPane.rowIndex="2"/>
+        <ComboBox fx:id="preview" prefWidth="220" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
     </GridPane>
     <CheckBox fx:id="showWindowCheckBox" text="Show color map window for Music mood"/>
     <GridPane fx:id="harmonic" hgap="20" vgap="10">

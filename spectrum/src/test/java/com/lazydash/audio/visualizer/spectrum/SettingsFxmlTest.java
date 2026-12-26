@@ -57,6 +57,21 @@ public class SettingsFxmlTest {
                     assertTrue(settings.centerPane.lookup("#harmonic").isVisible());
                     assertFalse(settings.centerPane.lookup("#gradient").isVisible());
                 }
+                ComboBox<?> chart = (ComboBox<?>) settings.centerPane.lookup("#chart");
+                assertEquals("Effect", chart.getValue());
+                chart.getSelectionModel().select(0);
+                assertFalse(CoreConfig.effectChart());
+                modes.getSelectionModel().select(4);
+                assertEquals("Effect", chart.getValue());
+                modes.getSelectionModel().select(0);
+                assertEquals("Spectrum", chart.getValue());
+                chart.getSelectionModel().select(1);
+                assertTrue(CoreConfig.effectChart());
+                modes.getSelectionModel().select(6);
+                assertEquals("Spectrum", chart.getValue());
+                modes.getSelectionModel().select(0);
+                assertEquals("Effect", chart.getValue());
+                CoreConfig.chartOverrides = 0;
                 modes.getSelectionModel().select(initial);
                 return null;
             });

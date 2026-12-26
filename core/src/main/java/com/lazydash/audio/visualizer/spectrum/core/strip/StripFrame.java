@@ -38,6 +38,12 @@ public final class StripFrame {
         return color(i);
     }
 
+    /** HSV value of the final pixel, including palette and silence transitions. */
+    public double brightness(int i) {
+        int j = i * 3;
+        return Math.max(rgb[j] & 255, Math.max(rgb[j+1] & 255, rgb[j+2] & 255)) / 255.0;
+    }
+
     public int color(int i) {
         int j = i * 3;
         return (rgb[j] & 255) << 16 | (rgb[j+1] & 255) << 8 | (rgb[j+2] & 255);
