@@ -35,6 +35,16 @@ Run the following command from the repository root in PowerShell.
 java --module-path "$env:JAVAFX_HOME/lib" --add-modules "javafx.controls,javafx.fxml" "--enable-native-access=javafx.graphics,ALL-UNNAMED" "-Djava.library.path=./dll" -jar spectrum/build/libs/spectrum.jar
 ```
 
+## Harmonic Spectrum
+
+Click the spectrum and open **Spectral color → Visualization mode → Harmonic Spectrum**.
+The palette, spatial smoothing radius (0–12 LEDs), silence behavior and LED preview
+can be changed during playback. Choose **Strip** or **Room** to view all 284 LEDs.
+The defaults are Arctic, four neighbors on each side and a fade to black.
+Closing the primary window saves settings to application.properties.
+For a local preview without sending anything to the Pico, add the JVM option
+`-Dled.previewOnly=true` before the main class or `-jar`. Audio input is still required.
+
 ## Publishing the shared libraries
 
 Use JDK 25 and the wrapper. Both libraries target Java 21. Android consumes
