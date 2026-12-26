@@ -21,6 +21,8 @@ public class CoreConfig {
     public static int hzLabelHeight = 20;
 
     public static volatile int barsColorMode = 0;
+    public static volatile int gradientDirection = 0;
+    public static volatile boolean gradientInverted = false;
     public static volatile int harmonicPalette = 0;
     public static volatile int harmonicRadius = 4;
     public static volatile int harmonicSilence = 0;

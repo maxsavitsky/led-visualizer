@@ -9,6 +9,19 @@ import static com.lazydash.audio.visualizer.spectrum.core.CoreConfig.MAX_LED_COU
 /** One instance per capture. FFT publishes a new list for each complete audio window. */
 public final class StripRenderer {
     public static final int HARMONIC = 2;
+    public static final int FREQUENCY = 3;
+    public static final int LINEAR = 0, FROM_CENTER = 1, TO_CENTER = 2;
+
+    public static double gradientPosition(int i, int count, int direction, boolean inverted) {
+        double position = i / (double) Math.max(1, count - 1);
+        if (direction == FROM_CENTER || direction == TO_CENTER) {
+            int half = (count - 1) / 2;
+            double inward = Math.min(i, count - 1 - i) / (double) Math.max(1, half);
+            position = direction == FROM_CENTER ? 1 - inward : inward;
+        }
+        return inverted ? 1 - position : position;
+    }
+
     public static final int DARK = 0, DIM = 1, ANIMATED = 2;
     private static final Palette[] PALETTES = Palette.values();
     private final double[] input = new double[MAX_LED_COUNT];
@@ -34,7 +47,7 @@ public final class StripRenderer {
             hadSound = false;
             lastMode = mode;
         }
-        if (mode != HARMONIC) {
+        if (mode != HARMONIC && mode != FREQUENCY) {
             previous = StripFrame.spectrum(bars, mode, previous);
             return previous;
         }
@@ -44,6 +57,8 @@ public final class StripRenderer {
         int radius = Math.max(0, Math.min(12, CoreConfig.harmonicRadius));
         int palette = CoreConfig.harmonicPalette;
         Palette colors = PALETTES[palette >= 0 && palette < PALETTES.length ? palette : 0];
+        int direction = CoreConfig.gradientDirection;
+        boolean inverted = CoreConfig.gradientInverted;
         int silence = CoreConfig.harmonicSilence;
         boolean active = false;
         if (bins > 0 && nowMs - lastAudioMs <= 150) {
@@ -77,12 +92,13 @@ public final class StripRenderer {
         byte[] rgb = new byte[MAX_LED_COUNT * 3];
         for (int i = 0; i < n; i++) {
             double level = energy[i];
-            int live = colors.color(level, Math.sqrt(level));
+            double position = mode == FREQUENCY ? gradientPosition(i, n, direction, inverted) : level;
+            int live = colors.color(position, Math.sqrt(level));
             int idle = 0;
-            if (mix < 1 && silence == DIM) idle = colors.color(.35, .16);
+            if (mix < 1 && silence == DIM) idle = colors.color(mode == FREQUENCY ? position : .35, .16);
             if (mix < 1 && silence == ANIMATED) {
                 double t = .5 + .5 * Math.sin(i * .035 - nowMs * .00065);
-                idle = colors.color(t, .12 + .12 * t);
+                idle = colors.color(mode == FREQUENCY ? position : t, .12 + .12 * t);
             }
             for (int c = 0; c < 3; c++) {
                 int shift = 16 - c * 8;

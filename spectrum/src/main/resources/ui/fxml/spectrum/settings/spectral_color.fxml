@@ -23,4 +23,9 @@
         <Label text="During silence" GridPane.rowIndex="3"/>
         <ComboBox fx:id="silence" prefWidth="220" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
     </GridPane>
+    <GridPane fx:id="gradient" hgap="20" vgap="10">
+        <Label text="Gradient direction" prefWidth="162"/>
+        <ComboBox fx:id="direction" prefWidth="220" GridPane.columnIndex="1"/>
+        <CheckBox fx:id="invert" text="Invert palette" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+    </GridPane>
 </VBox>
