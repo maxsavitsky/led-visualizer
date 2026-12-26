@@ -215,8 +215,10 @@ Strength and Decay are shared. Higher sensitivity accepts smaller rises. Start
 at 50%, 85% and 45%. Lower sensitivity if hi-hats trigger extra pulses.
 
 The detector measures rises in the bass and attack bands before FFT smoothing.
-The last eight consistent intervals between 300 and 1200 ms determine tempo.
-Stability combines sample count and interval jitter. The display clears after
+Up to eight intervals between 300 and 1200 ms provide the initial tempo.
+The detector also tracks positive changes in individual bass bins. When onsets
+are irregular, it looks for repeating patterns in 3–6 seconds of bass history.
+Stability reflects interval consistency or pattern strength. The display clears after
 two missed periods. A wave uses 500 ms before a measured interval is available.
 No pulses are extrapolated. Syncopation and subdivisions can produce half or
 double tempo. The percentage is a heuristic, not a probability.

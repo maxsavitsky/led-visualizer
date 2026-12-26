@@ -68,6 +68,18 @@ class BeatWaveTest {
         }
     }
 
+    @Test void repeatedBassUnderSustainedLouderNoteSurvivesMissingHits() {
+        var detector = new BeatDetector();
+        int valid = 0;
+        for (int t=0; t<12000; t+=30) {
+            // Every fifth kick is absent. The loudest bin stays constant throughout.
+            boolean kick = t%400 < 30 && (t/400)%5 != 4;
+            detector.frame(new double[]{55,85,110}, new double[]{-6,kick ? -15 : -40,-30}, t, 50);
+            if (t>=6000 && Math.abs(detector.latest().bpm(t)-150)<=4) valid++;
+        }
+        assertTrue(valid>150, "frames with correct tempo: " + valid);
+    }
+
     @Test void tempoChangeAndPause() {
         var detector = new BeatDetector();
         for(int t=0;t<=6000;t+=30) {
