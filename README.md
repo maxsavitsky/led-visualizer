@@ -85,3 +85,11 @@ The release task checks both paths for existing files before uploading.
 This check is not atomic. Serialize releases and disable overwriting on the
 server. If a partial release exists, keep it and publish the pair under a fresh
 version. Keep Android on the previous stable version until both uploads succeed.
+
+## Frequency Gradient
+
+Choose **Spectral color → Visualization mode → Frequency Gradient**. The first 284
+frequency bins control brightness. The palette follows their position along the strip.
+Choose Start to end, Center to edges or Edges to center. Invert palette reverses
+the colors while keeping bass and treble at their original positions.
+The 17 built-in palettes, smoothing and silence settings are shared with Harmonic Spectrum.

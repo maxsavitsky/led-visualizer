@@ -35,6 +35,42 @@ class StripRendererTest {
         return bars;
     }
 
+    @Test void customStops() {
+        assertEquals(17, Palette.values().length);
+        assertEquals(0x804020, new ColorGradient(new double[]{.3}, new int[]{0x804020}).color(1, 1));
+        var gradient = new ColorGradient(new double[]{0, .25, 1}, new int[]{0, 0xff0000, 0xffffff});
+        assertEquals(0x800000, gradient.color(.125, 1));
+        assertEquals(0xff8080, gradient.color(.625, 1));
+        assertThrows(IllegalArgumentException.class,
+                () -> new ColorGradient(new double[]{.5, .5}, new int[]{0, 1}));
+    }
+
+    @Test void frequencyTracksPositionAtQuietAndLoudLevels() {
+        CoreConfig.barsColorMode = StripRenderer.FREQUENCY;
+        CoreConfig.harmonicPalette = 0;
+        try {
+            for (int d = 0; d < 3; d++) for (boolean reverse : new boolean[]{false, true}) {
+                CoreConfig.gradientDirection = d;
+                CoreConfig.gradientInverted = reverse;
+                for (double volume : new double[]{.0625, 1}) {
+                    var frame = renderer.render(List.of(new FrequencyBar(440, volume * CoreConfig.maxBarHeight)), 0);
+                    for (int i = 0; i < 284; i++) {
+                        double x = switch (d) {
+                            case 1 -> Math.max(141-i, i-142) / 141.0;
+                            case 2 -> Math.min(i, 283-i) / 141.0;
+                            default -> i / 283.0;
+                        };
+                        assertEquals(Palette.Arctic.color(reverse ? 1-x : x, Math.sqrt(volume)), frame.color(i));
+                    }
+                }
+            }
+            assertEquals(0, renderer.render(List.of(), 600).color(0));
+        } finally {
+            CoreConfig.gradientDirection = 0;
+            CoreConfig.gradientInverted = false;
+        }
+    }
+
     @Test void openEdgesAndSmoothing() {
         var signal = peak(0);
         CoreConfig.harmonicRadius = 0;

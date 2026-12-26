@@ -10,21 +10,29 @@ public enum Palette {
     Lavender(0x5146e5, 0xab63fc, 0xff90cf),
     Ice(0x0052f5, 0x26deff, 0xecffff),
     Forest(0x00875c, 0x43e300, 0xd7ff38),
-    Candy(0xff83c1, 0xb69bff, 0x83efda, 0xffeca3);
+    Candy(0xff83c1, 0xb69bff, 0x83efda, 0xffeca3),
+    NorthernLights(0x10fe80, 0x11eedc, 0x2068ff, 0x9021ff),
+    Synthwave(0x7000ff, 0xff00ac, 0xff8133),
+    DeepSpace(0x06177e, 0x46029e, 0xfb3fa3),
+    Tropical(0x00ddff, 0x32ff76, 0xffef38, 0xff7300),
+    Magma(0xc30000, 0xff4a00, 0xffd600, 0xffffff),
+    Midnight(0x021654, 0x502287, 0x00349c),
+    Rainbow(0xff0000, 0xff8000, 0xffff00, 0x00ff00, 0x0080ff, 0x8000ff),
+    WarmWhite(0xff9238, 0xffcf78, 0xfff1de);
 
-    private final int[] stops;
+    private final ColorGradient gradient;
 
-    Palette(int... stops) { this.stops = stops; }
+    Palette(int... stops) {
+        double[] positions = new double[stops.length];
+        for (int i = 0; i < stops.length; i++) positions[i] = i / (double) Math.max(1, stops.length - 1);
+        gradient = new ColorGradient(positions, stops);
+    }
+
+    @Override public String toString() {
+        return name().replaceAll("([a-z])([A-Z])", "$1 $2");
+    }
 
     public int color(double position, double brightness) {
-        double p = Math.max(0, Math.min(1, position)) * (stops.length - 1);
-        int i = Math.min((int) p, stops.length - 2);
-        int rgb = 0;
-        for (int shift = 0; shift <= 16; shift += 8) {
-            int a = (stops[i] >> shift) & 255;
-            int b = (stops[i + 1] >> shift) & 255;
-            rgb |= (int) Math.round((a + (b - a) * (p - i)) * brightness) << shift;
-        }
-        return rgb;
+        return gradient.color(position, brightness);
     }
 }
