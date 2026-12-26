@@ -45,13 +45,16 @@ public class CoreConfig {
     public static volatile String cinematicCompression = "";
     public static volatile String fluidCompression = "";
     public static volatile int waveType = 0;
+    public static volatile int shockFlash = 100, rippleCount = 3, rippleIntervalMs = 180;
+    // Inactive desktop profiles. The current profile uses the original 6.1 fields.
+    public static volatile String multipleProfile = "", shockProfile = "", pulseProfile = "", rippleProfile = "";
     public static volatile int multiDirection = 0, multiX = 50, multiY = 50;
     public static volatile int multiSensitivity = 50, multiStrength = 85, multiDecay = 45;
     public static volatile int waveSpeed = 0, waveSync = 2, waveStride = 0;
     public static volatile int waveTravelMs = 2000, waveLifeMs = 2000, waveWidth = 10;
 
     public static boolean multipleWaves() {
-        return barsColorMode == com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer.BEAT_WAVES && waveType == 1;
+        return barsColorMode == com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer.BEAT_WAVES && waveType >= 1 && waveType <= 4;
     }
 
     public static volatile int beatDirection = 0, beatX = 50, beatY = 50;

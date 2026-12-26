@@ -32,6 +32,15 @@
         <Label text="Wave width" fx:id="waveWidthLabel" prefWidth="162" GridPane.rowIndex="6"/>
         <Slider fx:id="waveWidth" prefWidth="220" min="1" max="100" blockIncrement="1" majorTickUnit="1" minorTickCount="0" snapToTicks="true" GridPane.rowIndex="6" GridPane.columnIndex="1"/>
         <Label fx:id="waveWidthValue" GridPane.rowIndex="6" GridPane.columnIndex="2"/>
+        <Label text="Flash brightness" fx:id="shockFlashLabel" GridPane.rowIndex="7"/>
+        <Slider fx:id="shockFlash" min="0" max="100" blockIncrement="1" prefWidth="220" GridPane.rowIndex="7" GridPane.columnIndex="1"/>
+        <Label fx:id="shockFlashValue" GridPane.rowIndex="7" GridPane.columnIndex="2"/>
+        <Label text="Waves per beat" fx:id="rippleCountLabel" GridPane.rowIndex="8"/>
+        <Slider fx:id="rippleCount" min="2" max="8" blockIncrement="1" prefWidth="220" GridPane.rowIndex="8" GridPane.columnIndex="1"/>
+        <Label fx:id="rippleCountValue" GridPane.rowIndex="8" GridPane.columnIndex="2"/>
+        <Label text="Wave interval" fx:id="rippleIntervalMsLabel" GridPane.rowIndex="9"/>
+        <Slider fx:id="rippleIntervalMs" min="50" max="500" blockIncrement="1" prefWidth="220" GridPane.rowIndex="9" GridPane.columnIndex="1"/>
+        <Label fx:id="rippleIntervalMsValue" GridPane.rowIndex="9" GridPane.columnIndex="2"/>
     </GridPane>
     <GridPane fx:id="rhythm" hgap="20" vgap="8">
         <Label fx:id="beatLabel" prefWidth="162"/>

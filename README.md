@@ -242,3 +242,21 @@ beat controls for reactions in the other visualizations.
 Direction, travel and lifetime changes apply to new waves. Width, decay and
 strength update live. Overlapping brightness uses Screen and palette color
 follows the LED position. After the last wave, the silence setting takes over.
+
+### Beat Waves · Shockwave, Pulse and Ripple
+
+The Wave type picker remembers separate motion and rhythm settings for each
+variant. Changing type discards pending waves. Palette and silence settings
+are shared.
+
+- Shockwave starts with a local flash, then the front widens and loses energy.
+  Flash brightness (0–100%) controls the initial accent. Zero keeps the wave.
+  The default is From center, 0.8 seconds and 100% flash.
+- Pulse brightens the whole strip together, preserving the palette gradient.
+  Lifetime defaults to 0.4 seconds. Decay controls how quickly the pulse fades.
+  Direction, width and travel speed are hidden for Pulse.
+- Ripple launches 2–8 fronts per selected beat, spaced 50–500 ms apart.
+  Defaults are 3 fronts, 180 ms apart, from the center. Each successive front
+  has 72% of its predecessor's intensity. All fronts of one series share an
+  origin, including Random origin. Lifetime applies to each front separately.
+  At fast tempos, try Every 2nd beat to leave space between series.

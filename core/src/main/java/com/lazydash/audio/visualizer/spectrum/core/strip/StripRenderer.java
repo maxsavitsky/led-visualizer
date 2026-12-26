@@ -16,7 +16,7 @@ public final class StripRenderer {
     public static final int BEAT_WAVES = 7;
     private final BeatWave wave = new BeatWave();
     private final MultipleWaves multiple = new MultipleWaves();
-    private boolean wasMultiple;
+    private int previousWaveType;
     private BeatDetector.Beat lastBeat;
     public static boolean ambient(int mode) { return mode >= AURORA && mode <= FLUID; }
     public static boolean rgbMode(int mode) { return mode == HARMONIC || mode == FREQUENCY || ambient(mode) || mode == BEAT_WAVES; }
@@ -61,10 +61,11 @@ public final class StripRenderer {
             lastInput = bars;
         }
         int mode = CoreConfig.barsColorMode;
-        boolean multi = mode == BEAT_WAVES && CoreConfig.waveType == 1;
-        if (multi != wasMultiple) {
+        int type = mode == BEAT_WAVES ? CoreConfig.waveType : 0;
+        boolean multi = type >= 1 && type <= WaveType.RIPPLE;
+        if (type != previousWaveType) {
             multiple.reset(lastBeat);
-            wasMultiple = multi;
+            previousWaveType = type;
         }
         lastBeat = beat;
         if (mode != lastMode) {
@@ -97,7 +98,7 @@ public final class StripRenderer {
                     * Math.exp(-age/(.025+.003*CoreConfig.beatDecay)) * (1-age);
         }
         if (multi) {
-            multiple.update(beat, nowMs, n, radius);
+            multiple.update(beat, nowMs, n, radius, type);
             active = multiple.size() > 0;
         } else if (waves) {
             wave.update(beat, nowMs, n);

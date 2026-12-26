@@ -1,6 +1,7 @@
 package com.lazydash.audio.visualizer.spectrum.core.strip;
 
 import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
+import static com.lazydash.audio.visualizer.spectrum.core.strip.WaveType.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.concurrent.ThreadLocalRandom;
@@ -20,16 +21,39 @@ final class MultipleWaves {
         final double[] distances;
         final double duration, life, power;
 
-        Front(BeatDetector.Beat beat, int n) {
+        Front(BeatDetector.Beat beat, int n, int type) {
             start = beat.time;
             power = beat.strength;
             life = Math.max(100, Math.min(10000, CoreConfig.waveLifeMs));
             duration = CoreConfig.waveSpeed == 1
                     ? beat.period * BEATS[Math.max(0, Math.min(4, CoreConfig.waveSync))]
                     : Math.max(200, Math.min(10000, CoreConfig.waveTravelMs));
+            if (type == PULSE) {
+                distances = null;
+                return;
+            }
             distances = new double[n];
             BeatWave.calculateDistances(distances, n, CoreConfig.multiDirection,
                     CoreConfig.multiX, CoreConfig.multiY, ThreadLocalRandom.current().nextDouble());
+        }
+
+        // Echoes share the first front’s origin, including a randomly selected one.
+        Front(Front first, int echo, int interval) {
+            start = first.start + (long)echo*interval;
+            power = first.power*Math.pow(.72,echo);
+            life = first.life;
+            duration = first.duration;
+            distances = first.distances;
+        }
+    }
+
+    private void launch(BeatDetector.Beat beat, int n, int type) {
+        Front first = new Front(beat,n,type);
+        fronts.add(first);
+        if (type == RIPPLE) {
+            int echoes = Math.max(2,Math.min(8,CoreConfig.rippleCount));
+            int interval = Math.max(50,Math.min(500,CoreConfig.rippleIntervalMs));
+            for (int i=1;i<echoes;i++) fronts.add(new Front(first,i,interval));
         }
     }
 
@@ -40,6 +64,10 @@ final class MultipleWaves {
     }
 
     void update(BeatDetector.Beat beat, long now, int n, int radius) {
+        update(beat, now, n, radius, MULTIPLE);
+    }
+
+    void update(BeatDetector.Beat beat, long now, int n, int radius, int type) {
         if (count != n) {
             fronts.clear();
             count = n;
@@ -48,7 +76,7 @@ final class MultipleWaves {
         if (stride != every || beat == null || seen != null && now-seen.time > 2400) next = 0;
         stride = every;
         if (beat != null && beat != seen && now-beat.time <= 150) {
-            if (next == 0) fronts.add(new Front(beat,n));
+            if (next == 0) launch(beat,n,type);
             next = (next+1)%stride;
         }
         seen = beat;
@@ -58,27 +86,51 @@ final class MultipleWaves {
         // Full width at half maximum of a Gaussian. Decay extends only its trailing side.
         double leading = Math.hypot(width / (2*Math.sqrt(Math.log(2))), radius/(double)Math.max(1,n));
         double trailing = leading * (1 + CoreConfig.multiDecay/50.0);
+        double pulse = 0;
         for (int j=fronts.size()-1;j>=0;j--) {
             Front front = fronts.get(j);
-            double age = Math.max(0, now-front.start);
+            if (front.start > now) continue;
+            double age = now-front.start;
             double progress = age/front.duration;
-            if (age >= front.life || progress > 1+3*trailing) {
+            if (age >= front.life || (type != PULSE && progress > 1+3*trailing)) {
                 fronts.remove(j);
                 continue;
             }
             double fade = Math.min(1, (1-age/front.life)*4);
+            if (type == PULSE) {
+                // Start on the beat, then ease into the peak over the next two display frames.
+                double attack = Math.min(65, front.life*.25);
+                double t = Math.max(0,age-attack)/(front.life-attack);
+                double envelope = age < attack ? .25+.75*Math.sin(.5*Math.PI*age/attack)
+                        : Math.pow(1-t, 3.5-.025*CoreConfig.multiDecay);
+                double level = front.power * CoreConfig.multiStrength/100.0 * envelope;
+                pulse += (1-pulse)*level;
+                mix = Math.max(mix,fade);
+                continue;
+            }
             double outside = Math.max(0,progress-1)/trailing;
             mix = Math.max(mix,fade*Math.exp(-outside*outside));
             double amplitude = front.power * CoreConfig.multiStrength/100.0 * fade;
+            double flash = 0, spread = 1;
+            if (type == SHOCKWAVE) {
+                flash = amplitude * CoreConfig.shockFlash/100.0 * Math.exp(-age/65);
+                amplitude *= .8*Math.exp(-1.65*progress);
+                spread += 2*progress;
+            }
             for (int i=0;i<n;i++) {
                 double delta = progress-front.distances[i];
-                double z = delta/(delta < 0 ? leading : trailing);
+                double z = delta/((delta < 0 ? leading : trailing)*spread);
+                if (flash > .001) {
+                    double distance = front.distances[i]/(leading*1.6);
+                    levels[i] += (1-levels[i])*flash*Math.exp(-distance*distance);
+                }
                 if (Math.abs(z) <= 3) {
                     double level = amplitude*Math.exp(-z*z);
                     levels[i] += (1-levels[i])*level;
                 }
             }
         }
+        if (type == PULSE) Arrays.fill(levels,0,n,pulse);
     }
 
     double light(int i) { return levels[i]; }

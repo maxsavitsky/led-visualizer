@@ -11,6 +11,7 @@ import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import com.lazydash.audio.visualizer.spectrum.core.strip.PaletteFile;
 import com.lazydash.audio.visualizer.spectrum.core.strip.SoftClip;
+import com.lazydash.audio.visualizer.spectrum.core.strip.WaveType;
 import javafx.stage.FileChooser;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -72,40 +73,58 @@ public class SpectralColorController {
     public Label waveTypeLabel, waveSpeedLabel, waveSyncLabel, waveStrideLabel,
             waveTravelLabel, waveLifeLabel, waveWidthLabel, waveTravelValue, waveLifeValue, waveWidthValue;
 
+    public Slider shockFlash, rippleCount, rippleIntervalMs;
+    public Label shockFlashLabel, shockFlashValue, rippleCountLabel, rippleCountValue,
+            rippleIntervalMsLabel, rippleIntervalMsValue;
+
+    private void loadWaveControls() {
+        waveSpeed.getSelectionModel().select(valid(waveSpeed, CoreConfig.waveSpeed));
+        waveSync.getSelectionModel().select(valid(waveSync, CoreConfig.waveSync));
+        waveStride.getSelectionModel().select(valid(waveStride, CoreConfig.waveStride));
+        waveTravel.setValue(CoreConfig.waveTravelMs/100.0);
+        waveLife.setValue(CoreConfig.waveLifeMs/100.0);
+        waveWidth.setValue(CoreConfig.waveWidth);
+    }
+
     private void initWaves() {
         waveSettings.managedProperty().bind(waveSettings.visibleProperty());
         for (var node : waveSettings.getChildren()) node.managedProperty().bind(node.visibleProperty());
-        waveType.getItems().addAll("Classic", "Multiple Waves");
+        waveType.getItems().addAll("Classic", "Multiple Waves", "Shockwave", "Pulse", "Ripple");
         waveType.getSelectionModel().select(valid(waveType, CoreConfig.waveType));
         waveType.getSelectionModel().selectedIndexProperty().addListener((o,a,b) -> {
-            CoreConfig.waveType = b.intValue();
+            WaveProfiles.select(b.intValue());
+            loadWaveControls();
             showRhythm();
         });
         waveSpeed.getItems().addAll("Manual", "BPM Sync");
-        waveSpeed.getSelectionModel().select(valid(waveSpeed, CoreConfig.waveSpeed));
         waveSpeed.getSelectionModel().selectedIndexProperty().addListener((o,a,b) -> {
             CoreConfig.waveSpeed = b.intValue();
             showRhythm();
         });
         waveSync.getItems().addAll("½", "1", "2", "4", "8");
-        waveSync.getSelectionModel().select(valid(waveSync, CoreConfig.waveSync));
         waveSync.getSelectionModel().selectedIndexProperty().addListener((o,a,b) -> {
             CoreConfig.waveSync = b.intValue();
         });
         waveStride.getItems().addAll("Every beat", "Every 2nd beat", "Every 3rd beat", "Every 4th beat", "Every 8th beat");
-        waveStride.getSelectionModel().select(valid(waveStride, CoreConfig.waveStride));
         waveStride.getSelectionModel().selectedIndexProperty().addListener((o,a,b) -> {
             CoreConfig.waveStride = b.intValue();
         });
-        waveTravel.setValue(CoreConfig.waveTravelMs/100.0);
         waveTravelValue.textProperty().bind(waveTravel.valueProperty().divide(10.0).asString("%.1f s"));
         waveTravel.valueProperty().addListener((o,a,b) -> CoreConfig.waveTravelMs = (int)Math.round(b.doubleValue())*100);
-        waveLife.setValue(CoreConfig.waveLifeMs/100.0);
         waveLifeValue.textProperty().bind(waveLife.valueProperty().divide(10.0).asString("%.1f s"));
         waveLife.valueProperty().addListener((o,a,b) -> CoreConfig.waveLifeMs = (int)Math.round(b.doubleValue())*100);
-        waveWidth.setValue(CoreConfig.waveWidth);
         waveWidthValue.textProperty().bind(waveWidth.valueProperty().asString("%.0f%%"));
         waveWidth.valueProperty().addListener((o,a,b) -> CoreConfig.waveWidth = (int)Math.round(b.doubleValue()));
+        shockFlash.setValue(CoreConfig.shockFlash);
+        shockFlashValue.textProperty().bind(shockFlash.valueProperty().asString("%.0f%%"));
+        shockFlash.valueProperty().addListener((o,a,b) -> CoreConfig.shockFlash = (int)Math.round(b.doubleValue()));
+        rippleCount.setValue(CoreConfig.rippleCount);
+        rippleCountValue.textProperty().bind(rippleCount.valueProperty().asString("%.0f"));
+        rippleCount.valueProperty().addListener((o,a,b) -> CoreConfig.rippleCount = (int)Math.round(b.doubleValue()));
+        rippleIntervalMs.setValue(CoreConfig.rippleIntervalMs);
+        rippleIntervalMsValue.textProperty().bind(rippleIntervalMs.valueProperty().asString("%.0f ms"));
+        rippleIntervalMs.valueProperty().addListener((o,a,b) -> CoreConfig.rippleIntervalMs = (int)Math.round(b.doubleValue()));
+        loadWaveControls();
     }
 
     private void showRhythm() {
@@ -115,10 +134,20 @@ public class SpectralColorController {
         waveSettings.setVisible(waves);
         for (var node : waveSettings.getChildren())
             node.setVisible(multi || node == waveType || node == waveTypeLabel);
-        boolean synced = multi && CoreConfig.waveSpeed == 1;
+        boolean pulse = multi && CoreConfig.waveType == WaveType.PULSE;
+        boolean moving = multi && !pulse;
+        boolean ripple = multi && CoreConfig.waveType == WaveType.RIPPLE;
+        boolean shock = multi && CoreConfig.waveType == WaveType.SHOCKWAVE;
+        for (var node : new javafx.scene.Node[]{shockFlash,shockFlashLabel,shockFlashValue})
+            node.setVisible(shock);
+        for (var node : new javafx.scene.Node[]{rippleCount,rippleCountLabel,rippleCountValue,
+                rippleIntervalMs,rippleIntervalMsLabel,rippleIntervalMsValue}) node.setVisible(ripple);
+        for (var node : new javafx.scene.Node[]{waveSpeed,waveSpeedLabel,waveWidth,waveWidthLabel,waveWidthValue})
+            node.setVisible(moving);
+        boolean synced = moving && CoreConfig.waveSpeed == 1;
         waveSync.setVisible(synced);
         waveSyncLabel.setVisible(synced);
-        waveTravel.setVisible(multi && !synced);
+        waveTravel.setVisible(moving && !synced);
         waveTravelLabel.setVisible(waveTravel.isVisible());
         waveTravelValue.setVisible(waveTravel.isVisible());
         int direction = multi ? CoreConfig.multiDirection : CoreConfig.beatDirection;
@@ -129,14 +158,16 @@ public class SpectralColorController {
         rhythm.setVisible(StripRenderer.rgbMode(mode));
         beatLabel.setText(waves ? "Wave direction" : "Beat reaction");
         beatReaction.setVisible(!waves);
-        beatDirection.setVisible(waves);
+        beatDirection.setVisible(waves && !pulse);
+        beatLabel.setVisible(!pulse);
         if (!waves) beatReaction.getSelectionModel().select(CoreConfig.beatReaction(mode));
-        origin.setVisible(waves && direction == 6);
+        origin.setVisible(waves && !pulse && direction == 6);
         if (origin.isVisible()) drawOrigin();
     }
 
     private void initRhythm() {
         rhythm.managedProperty().bind(rhythm.visibleProperty());
+        beatLabel.managedProperty().bind(beatLabel.visibleProperty());
         origin.managedProperty().bind(origin.visibleProperty());
         beatReaction.managedProperty().bind(beatReaction.visibleProperty());
         beatDirection.managedProperty().bind(beatDirection.visibleProperty());
