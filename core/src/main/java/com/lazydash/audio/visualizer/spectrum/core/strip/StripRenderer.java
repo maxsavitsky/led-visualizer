@@ -23,6 +23,7 @@ public final class StripRenderer {
     }
 
     public static final int DARK = 0, DIM = 1, ANIMATED = 2;
+    private final PaletteRotation colors = new PaletteRotation();
     private final double[] input = new double[MAX_LED_COUNT];
     private final double[] energy = new double[MAX_LED_COUNT];
     private List<FrequencyBar> lastInput;
@@ -47,6 +48,7 @@ public final class StripRenderer {
             lastMode = mode;
         }
         if (mode != HARMONIC && mode != FREQUENCY) {
+            colors.reset();
             previous = StripFrame.spectrum(bars, mode, previous);
             return previous;
         }
@@ -54,7 +56,7 @@ public final class StripRenderer {
         int n = Math.min(CoreConfig.ledCount, MAX_LED_COUNT);
         int bins = Math.min(n, bars.size());
         int radius = Math.max(0, Math.min(12, CoreConfig.harmonicRadius));
-        ColorGradient colors = PaletteBook.active();
+        colors.update(nowMs);
         int direction = CoreConfig.gradientDirection;
         boolean inverted = CoreConfig.gradientInverted;
         int silence = CoreConfig.harmonicSilence;
@@ -104,7 +106,7 @@ public final class StripRenderer {
                 rgb[i*3+c] = (byte) Math.round(b + (a-b)*mix);
             }
         }
-        previous = new StripFrame(rgb, null, !active);
+        previous = new StripFrame(rgb, null, !active, colors.target(), colors.revision());
         return previous;
     }
 }

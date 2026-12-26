@@ -104,3 +104,20 @@ color into the largest gap. Reverse mirrors all stops. Space evenly redistribute
 them. The live strip previews the draft. Cancel restores the original palette.
 OK keeps the changes, and normal application shutdown saves application.properties.
 Deleting the selected custom palette returns to Arctic.
+
+## Automatic palette rotation
+
+Open **Auto** next to the palette actions in Harmonic Spectrum or Frequency Gradient.
+Enable rotation and select two or more palettes. The default interval is 60 seconds
+between transition starts. A 5-second transition blends the two palettes while
+continuing to follow the current audio. Set the transition to zero for a hard cut.
+Choose list order or random selection without immediate repeats.
+
+The dropdown and sample show the destination as soon as a transition begins.
+While the dropdown is open the selection stays put until you finish choosing.
+A manual change takes effect immediately and restarts the interval. A palette
+outside the set plays for one interval without changing the set. List order then
+resumes at the first included palette. Disabling rotation restores manual selection.
+Opening a palette draft overrides rotation. Closing the editor restarts the timer.
+Selecting all includes new palettes. Deleting a palette that leaves fewer than two
+selected disables rotation. Settings are shared by both modes.

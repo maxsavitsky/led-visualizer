@@ -18,6 +18,7 @@ public class StripSettingsTest {
             CoreConfig.harmonicPalette = 6;
             CoreConfig.harmonicSilence = 1;
             CoreConfig.roomPreview = true;
+            CoreConfig.paletteRotation = "1,0,45,3,101";
             store.persist(CoreConfig.class, path.toString());
             store.load(CoreConfig.class, backup.toString());
             store.load(CoreConfig.class, path.toString());
@@ -26,6 +27,7 @@ public class StripSettingsTest {
             assertEquals(6, CoreConfig.harmonicPalette);
             assertEquals(1, CoreConfig.harmonicSilence);
             assertTrue(CoreConfig.roomPreview);
+            assertEquals("1,0,45,3,101", CoreConfig.paletteRotation);
         } finally {
             store.load(CoreConfig.class, backup.toString());
             Files.delete(path);

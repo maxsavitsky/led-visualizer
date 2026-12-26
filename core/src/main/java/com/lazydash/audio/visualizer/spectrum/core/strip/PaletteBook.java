@@ -8,6 +8,15 @@ import java.util.List;
 public final class PaletteBook {
     public static final int BUILT_INS = Palette.values().length;
     private static volatile ColorGradient preview;
+    private static volatile long manualRevision;
+
+    /** Only explicit picker actions restart the clock, even when reselecting the saved base. */
+    public static void select(int index) {
+        CoreConfig.harmonicPalette = index;
+        manualRevision++;
+    }
+
+    static long manualRevision() { return manualRevision; }
     private static volatile PaletteBook cached = new PaletteBook("");
     private final String settings;
     private final List<String> names = new ArrayList<>();
@@ -55,6 +64,8 @@ public final class PaletteBook {
     }
 
     public static void preview(ColorGradient gradient) { preview = gradient; }
+    static ColorGradient draft() { return preview; }
+    public int size() { return names.size(); }
     public String[] names() { return names.toArray(new String[0]); }
     public ColorGradient get(int index) {
         return gradients.get(index >= 0 && index < gradients.size() ? index : 0);
@@ -83,6 +94,7 @@ public final class PaletteBook {
 
     public int delete(int index) {
         if (index < BUILT_INS || index >= names.size()) throw new IllegalArgumentException();
+        RotationSettings.current().remove(index);
         return publish(index, null, null);
     }
 
@@ -98,7 +110,8 @@ public final class PaletteBook {
             out.append('\n');
         }
         CoreConfig.customPalettes = out.toString();
-        CoreConfig.harmonicPalette = replacement == null ? 0 : index;
+        if (replacement == null) CoreConfig.harmonicPalette = 0;
+        else select(index);
         return CoreConfig.harmonicPalette;
     }
 }

@@ -21,6 +21,7 @@
             <Button text="Copy" onAction="#copy"/>
             <Button fx:id="editPalette" text="Edit" onAction="#edit"/>
             <Button fx:id="deletePalette" text="Delete" onAction="#delete"/>
+            <Button fx:id="rotation" onAction="#configureRotation"/>
         </HBox>
         <Label text="Smoothing radius" GridPane.rowIndex="3"/>
         <Slider fx:id="radius" min="0" max="12" majorTickUnit="1" minorTickCount="0" snapToTicks="true"

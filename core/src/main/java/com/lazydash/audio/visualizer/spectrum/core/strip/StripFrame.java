@@ -9,8 +9,17 @@ public final class StripFrame {
     private final byte[] rgb;
     private final byte[] spectrumPacket;
     private final boolean silent;
+    private final int paletteIndex;
+    private final long selectionRevision;
 
-    StripFrame(byte[] rgb, byte[] spectrumPacket, boolean silent) {
+    /** The destination is selected as soon as its transition starts. Ignore queued pre-click frames. */
+    public int paletteIndex() {
+        return selectionRevision == PaletteBook.manualRevision() ? paletteIndex : -1;
+    }
+
+    StripFrame(byte[] rgb, byte[] spectrumPacket, boolean silent, int paletteIndex, long selectionRevision) {
+        this.paletteIndex = paletteIndex;
+        this.selectionRevision = selectionRevision;
         this.rgb = rgb;
         this.spectrumPacket = spectrumPacket;
         this.silent = silent;
@@ -59,6 +68,6 @@ public final class StripFrame {
                 rgb[i*3+c] = (byte) (255 * v * (1 - s * Math.max(0, Math.min(1, Math.min(k, 4-k)))));
             }
         }
-        return new StripFrame(rgb, packet, silent);
+        return new StripFrame(rgb, packet, silent, -1, 0);
     }
 }
