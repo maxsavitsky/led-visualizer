@@ -57,6 +57,7 @@ public class SpectralView extends GridPane {
 
     public void updateState(List<FrequencyBar> frequencyBarList) {
         frame = sender.preview();
+        WindowProperty.paletteIndex.set(frame == null ? -1 : frame.paletteIndex());
         preview.draw(frame, getScene().getHeight());
         this.setHgap(CoreConfig.barGap);
 

@@ -44,6 +44,29 @@ class PaletteRotationTest {
         return rotation.color(.5, 1);
     }
 
+    @Test void pickerTracksDestinationAndManualSelectionRestartsTimer() {
+        configure(false);
+        int red = PaletteBook.BUILT_INS;
+        CoreConfig.barsColorMode = StripRenderer.FREQUENCY;
+        var renderer = new StripRenderer();
+        var bars = List.of(new FrequencyBar(440, CoreConfig.maxBarHeight));
+        assertEquals(red, renderer.render(bars, 0).paletteIndex());
+        var fading = renderer.render(new java.util.ArrayList<>(bars), 10000);
+        assertEquals(red + 1, fading.paletteIndex());
+        assertEquals(0xff0000, fading.color(0));
+        assertEquals(red, CoreConfig.harmonicPalette);
+        PaletteBook.select(red);
+        assertEquals(-1, fading.paletteIndex());
+        assertEquals(red, renderer.render(bars, 11000).paletteIndex());
+        assertEquals(red, renderer.render(bars, 20999).paletteIndex());
+        assertEquals(red + 1, renderer.render(bars, 21000).paletteIndex());
+        PaletteBook.select(0);
+        assertEquals(0, renderer.render(bars, 22000).paletteIndex());
+        assertEquals(0, renderer.render(bars, 31999).paletteIndex());
+        assertEquals(red, renderer.render(bars, 32000).paletteIndex());
+        assertFalse(RotationSettings.current().selected[0]);
+    }
+
     @Test void defaultsAndValidation() {
         assertFalse(settings.enabled);
         assertTrue(settings.random);

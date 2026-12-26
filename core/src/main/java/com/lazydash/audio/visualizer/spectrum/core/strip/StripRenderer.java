@@ -106,7 +106,7 @@ public final class StripRenderer {
                 rgb[i*3+c] = (byte) Math.round(b + (a-b)*mix);
             }
         }
-        previous = new StripFrame(rgb, null, !active);
+        previous = new StripFrame(rgb, null, !active, colors.target(), colors.revision());
         return previous;
     }
 }

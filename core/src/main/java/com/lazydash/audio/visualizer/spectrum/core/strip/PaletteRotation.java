@@ -10,11 +10,16 @@ final class PaletteRotation {
     private RotationSettings settings;
     private int[] pool;
     private int base, cursor;
-    private long started;
+    private long started, revision = PaletteBook.manualRevision();
+    private int target = -1;
+
     private ColorGradient from, to;
     private double fraction;
 
-    void reset() { book = null; }
+    int target() { return target; }
+    long revision() { return revision; }
+
+    void reset() { book = null; target = -1; }
 
     void update(long now) {
         ColorGradient draft = PaletteBook.draft();
@@ -25,14 +30,17 @@ final class PaletteRotation {
         }
         PaletteBook current = PaletteBook.current();
         String value = CoreConfig.paletteRotation;
+        long request = PaletteBook.manualRevision();
         int selection = CoreConfig.harmonicPalette;
-        if (book != current || !java.util.Objects.equals(config, value) || selection != base) {
+        boolean manual = request != revision || (book == current && selection != base);
+        revision = request;
+        if (book != current || !java.util.Objects.equals(config, value) || manual) {
             config = value;
             book = current;
             base = selection;
             settings = RotationSettings.decode(value, book.size());
             started = now;
-            cursor = 0;
+            cursor = -1;
             if (settings.enabled) {
                 pool = new int[settings.count()];
                 for (int i = 0, j = 0; i < settings.selected.length; i++) {
@@ -41,7 +49,9 @@ final class PaletteRotation {
                     pool[j++] = i;
                 }
             }
-            from = to = book.get(settings.enabled ? pool[cursor] : base);
+            if (settings.enabled && cursor < 0 && !manual) cursor = 0;
+            target = settings.enabled && cursor >= 0 ? pool[cursor] : base;
+            from = to = book.get(target);
         }
         if (!settings.enabled) return;
         long period = settings.interval * 1000L;
@@ -50,11 +60,13 @@ final class PaletteRotation {
             started += steps * period;
             from = to;
             if (settings.random) {
-                cursor = (cursor + ThreadLocalRandom.current().nextInt(1, pool.length)) % pool.length;
+                cursor = cursor < 0 ? ThreadLocalRandom.current().nextInt(pool.length)
+                        : (cursor + ThreadLocalRandom.current().nextInt(1, pool.length)) % pool.length;
             } else {
                 cursor = (int) ((cursor + steps) % pool.length);
             }
-            to = book.get(pool[cursor]);
+            target = pool[cursor];
+            to = book.get(target);
         }
         fraction = settings.fade == 0 ? 1 : Math.min(1, (now-started)/(settings.fade*1000.0));
         if (fraction >= 1) from = to;
