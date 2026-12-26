@@ -35,7 +35,72 @@ public class SpectralColorController {
     public CheckBox showWindowCheckBox, invert;
     public GridPane harmonic, gradient;
     public Slider radius, gain, threshold, strength;
-    public GridPane compression;
+    public GridPane compression, rhythm;
+    public ComboBox<String> beatReaction, beatDirection;
+    public Label beatLabel, tempo, sensitivityText, strengthText, decayText;
+    public Slider beatSensitivity, beatStrength, beatDecay;
+    public Canvas origin;
+
+    private void drawOrigin() {
+        var g = origin.getGraphicsContext2D();
+        g.setFill(Color.web("#171927"));
+        g.fillRect(0,0,220,142);
+        var room = new com.lazydash.audio.visualizer.spectrum.core.strip.StripLayout(200, 125, true);
+        g.setFill(Color.AQUAMARINE);
+        for (int i=0; i<CoreConfig.MAX_LED_COUNT; i++)
+            g.fillRect(9+room.x(i), 8+room.y(i), 2, 2);
+        g.setFill(Color.ORANGE);
+        g.fillOval(5+CoreConfig.beatX*2, 4+CoreConfig.beatY*1.25, 10, 10);
+    }
+
+    private void setOrigin(double x, double y) {
+        CoreConfig.beatX = Math.max(0, Math.min(100,(int)Math.round((x-10)/2)));
+        CoreConfig.beatY = Math.max(0, Math.min(100,(int)Math.round((y-9)/1.25)));
+        drawOrigin();
+    }
+
+    private void showRhythm() {
+        int mode = CoreConfig.barsColorMode;
+        boolean waves = mode == StripRenderer.BEAT_WAVES;
+        rhythm.setVisible(StripRenderer.rgbMode(mode));
+        beatLabel.setText(waves ? "Wave direction" : "Beat reaction");
+        beatReaction.setVisible(!waves);
+        beatDirection.setVisible(waves);
+        if (!waves) beatReaction.getSelectionModel().select(CoreConfig.beatReaction(mode));
+        origin.setVisible(waves && CoreConfig.beatDirection == 6);
+        if (origin.isVisible()) drawOrigin();
+    }
+
+    private void initRhythm() {
+        rhythm.managedProperty().bind(rhythm.visibleProperty());
+        origin.managedProperty().bind(origin.visibleProperty());
+        beatReaction.managedProperty().bind(beatReaction.visibleProperty());
+        beatDirection.managedProperty().bind(beatDirection.visibleProperty());
+        tempo.textProperty().bind(WindowProperty.tempo);
+        beatReaction.getItems().addAll("Off","Brightness","Palette shift","Both");
+        beatDirection.getItems().addAll("Start to end","End to start","From center","To center",
+                "Random origin","Room center","Point in room");
+        beatDirection.getSelectionModel().select(valid(beatDirection, CoreConfig.beatDirection));
+        beatDirection.getSelectionModel().selectedIndexProperty().addListener((o,a,b) -> {
+            CoreConfig.beatDirection = b.intValue();
+            showRhythm();
+        });
+        beatReaction.getSelectionModel().selectedIndexProperty().addListener((o,a,b) ->
+                CoreConfig.setBeatReaction(CoreConfig.barsColorMode, b.intValue()));
+        origin.setOnMousePressed(e -> setOrigin(e.getX(),e.getY()));
+        origin.setOnMouseDragged(e -> setOrigin(e.getX(),e.getY()));
+        beatSensitivity.setValue(CoreConfig.beatSensitivity);
+        sensitivityText.textProperty().bind(beatSensitivity.valueProperty().asString("%.0f%%"));
+        beatSensitivity.valueProperty().addListener((o,a,b) -> CoreConfig.beatSensitivity = (int)Math.round(b.doubleValue()));
+        beatStrength.setValue(CoreConfig.beatStrength);
+        strengthText.textProperty().bind(beatStrength.valueProperty().asString("%.0f%%"));
+        beatStrength.valueProperty().addListener((o,a,b) -> CoreConfig.beatStrength = (int)Math.round(b.doubleValue()));
+        beatDecay.setValue(CoreConfig.beatDecay);
+        decayText.textProperty().bind(beatDecay.valueProperty().asString("%.0f%%"));
+        beatDecay.valueProperty().addListener((o,a,b) -> CoreConfig.beatDecay = (int)Math.round(b.doubleValue()));
+        showRhythm();
+    }
+
     public Label gainValue, thresholdValue, strengthValue, overLimit;
     private boolean loadingClip;
 
@@ -79,7 +144,7 @@ public class SpectralColorController {
     }
 
     public void initialize() {
-        barsColor.getItems().addAll("Bars' height", "Music mood", "Harmonic Spectrum", "Frequency Gradient", "Aurora", "Cinematic", "Fluid");
+        barsColor.getItems().addAll("Bars' height", "Music mood", "Harmonic Spectrum", "Frequency Gradient", "Aurora", "Cinematic", "Fluid", "Beat Waves");
         direction.getItems().addAll("Start to end", "Center to edges", "Edges to center");
         direction.getSelectionModel().select(valid(direction, CoreConfig.gradientDirection));
         invert.setSelected(CoreConfig.gradientInverted);
@@ -102,6 +167,7 @@ public class SpectralColorController {
         harmonic.managedProperty().bind(harmonic.visibleProperty());
         compression.managedProperty().bind(compression.visibleProperty());
         overLimit.textProperty().bind(WindowProperty.overLimitTenths.divide(10.0).asString("%.1f%%"));
+        initRhythm();
         bindClip(gain, gainValue);
         bindClip(threshold, thresholdValue);
         bindClip(strength, strengthValue);
@@ -114,6 +180,7 @@ public class SpectralColorController {
         barsColor.getSelectionModel().selectedIndexProperty().addListener((o, a, b) -> {
             apply();
             loadClip();
+            showRhythm();
             chart.getSelectionModel().select(CoreConfig.effectChart() ? 1 : 0);
         });
         preview.setOnAction(e -> apply());

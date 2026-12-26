@@ -200,3 +200,23 @@ hard limit. Set strength to 0% and gain to 100% to reproduce the original output
 The meter counts LEDs above 100% after gain and before compression, palette
 lookup and the silence transition. It reads zero once the live layer fades out.
 It does not measure remaining clipping or physical LED brightness.
+
+### Beat Waves
+
+Choose Beat Waves under Spectral color. Each detected onset launches a wave.
+Try Start to end, End to start, From center, To center, Random origin,
+Room center or Point in room. In the last option, click or drag on the diagram.
+Room paths use straight-line distance from the origin to each LED. The closest
+LED lights first. Decay controls the trailing edge. Smoothing widens the front.
+
+Harmonic Spectrum, Frequency Gradient, Aurora, Cinematic and Fluid each remember
+a Beat reaction (Off by default, Brightness, Palette shift or Both). Sensitivity,
+Strength and Decay are shared. Higher sensitivity accepts smaller rises. Start
+at 50%, 85% and 45%. Lower sensitivity if hi-hats trigger extra pulses.
+
+The detector measures rises in the bass and attack bands before FFT smoothing.
+The last eight consistent intervals between 300 and 1200 ms determine tempo.
+Stability combines sample count and interval jitter. The display clears after
+two missed periods. A wave uses 500 ms before a measured interval is available.
+No pulses are extrapolated. Syncopation and subdivisions can produce half or
+double tempo. The percentage is a heuristic, not a probability.

@@ -49,8 +49,23 @@ public class SettingsFxmlTest {
                 assertEquals(3, picker.getSelectionModel().getSelectedIndex());
                 ComboBox<?> modes = (ComboBox<?>) settings.centerPane.lookup("#barsColor");
                 int initial = CoreConfig.barsColorMode;
+                modes.getSelectionModel().select(7);
+                ComboBox<?> direction = (ComboBox<?>) settings.centerPane.lookup("#beatDirection");
+                assertTrue(direction.isVisible());
+                assertEquals(7, direction.getItems().size());
+                direction.getSelectionModel().select(6);
+                assertTrue(settings.centerPane.lookup("#origin").isVisible());
+                direction.getSelectionModel().select(0);
+                modes.getSelectionModel().select(2);
+                ComboBox<?> reaction = (ComboBox<?>) settings.centerPane.lookup("#beatReaction");
+                reaction.getSelectionModel().select(3);
+                modes.getSelectionModel().select(3);
+                assertEquals("Off", reaction.getValue());
+                modes.getSelectionModel().select(2);
+                assertEquals("Both", reaction.getValue());
+                reaction.getSelectionModel().select(0);
                 assertEquals(java.util.List.of("Bars' height", "Music mood", "Harmonic Spectrum",
-                        "Frequency Gradient", "Aurora", "Cinematic", "Fluid"), modes.getItems());
+                        "Frequency Gradient", "Aurora", "Cinematic", "Fluid", "Beat Waves"), modes.getItems());
                 for (int i = 4; i <= 6; i++) {
                     modes.getSelectionModel().select(i);
                     assertEquals(i, CoreConfig.barsColorMode);

@@ -14,6 +14,23 @@
         <ComboBox fx:id="preview" prefWidth="220" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
     </GridPane>
     <CheckBox fx:id="showWindowCheckBox" text="Show color map window for Music mood"/>
+    <GridPane fx:id="rhythm" hgap="20" vgap="8">
+        <Label fx:id="beatLabel" prefWidth="162"/>
+        <ComboBox fx:id="beatReaction" prefWidth="220" GridPane.columnIndex="1"/>
+        <ComboBox fx:id="beatDirection" prefWidth="220" GridPane.columnIndex="1"/>
+        <Canvas fx:id="origin" width="220" height="142" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+        <Label text="Tempo" GridPane.rowIndex="2"/>
+        <Label fx:id="tempo" GridPane.rowIndex="2" GridPane.columnIndex="1" GridPane.columnSpan="2"/>
+        <Label text="Sensitivity" GridPane.rowIndex="3"/>
+        <Slider fx:id="beatSensitivity" prefWidth="220" blockIncrement="1" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+        <Label fx:id="sensitivityText" GridPane.rowIndex="3" GridPane.columnIndex="2"/>
+        <Label text="Strength" GridPane.rowIndex="4"/>
+        <Slider fx:id="beatStrength" prefWidth="220" blockIncrement="1" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+        <Label fx:id="strengthText" GridPane.rowIndex="4" GridPane.columnIndex="2"/>
+        <Label text="Decay" GridPane.rowIndex="5"/>
+        <Slider fx:id="beatDecay" prefWidth="220" blockIncrement="1" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+        <Label fx:id="decayText" GridPane.rowIndex="5" GridPane.columnIndex="2"/>
+    </GridPane>
     <GridPane fx:id="compression" hgap="20" vgap="10">
         <Label text="Gain" GridPane.rowIndex="0" prefWidth="162"/>
         <Slider fx:id="gain" min="0" max="200" blockIncrement="1" prefWidth="220" GridPane.rowIndex="0" GridPane.columnIndex="1"/>

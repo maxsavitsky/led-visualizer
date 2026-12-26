@@ -50,7 +50,7 @@ public class LedDataSenderService {
         var renderer = new StripRenderer();
         renderClock = Executors.newSingleThreadScheduledExecutor();
         renderClock.scheduleAtFixedRate(() -> {
-            var next = renderer.render(frequencyBarsFFTService.getFrequencyBarList(),
+            var next = renderer.render(frequencyBarsFFTService.getFrequencyBarList(), frequencyBarsFFTService.latestBeat(),
                     TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
             if (next != null) preview = next;
         }, 0, 1000 / fps, TimeUnit.MILLISECONDS);

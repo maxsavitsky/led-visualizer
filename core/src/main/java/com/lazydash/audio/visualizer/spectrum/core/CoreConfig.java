@@ -26,7 +26,8 @@ public class CoreConfig {
 
     public static boolean effectChart() {
         int mode = barsColorMode;
-        return com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer.ambient(mode)
+        return (com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer.ambient(mode)
+                || mode == com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer.BEAT_WAVES)
                 ^ ((chartOverrides & (1 << mode)) != 0);
     }
 
@@ -43,6 +44,21 @@ public class CoreConfig {
     public static volatile String auroraCompression = "";
     public static volatile String cinematicCompression = "";
     public static volatile String fluidCompression = "";
+    public static volatile int beatDirection = 0, beatX = 50, beatY = 50;
+    public static volatile int beatSensitivity = 50, beatStrength = 85, beatDecay = 45;
+    public static volatile int beatFlashModes = 0, beatColorModes = 0;
+
+    public static int beatReaction(int mode) {
+        int mask = 1 << mode;
+        return ((beatFlashModes & mask) == 0 ? 0 : 1) + ((beatColorModes & mask) == 0 ? 0 : 2);
+    }
+
+    public static void setBeatReaction(int mode, int effect) {
+        int mask = 1 << mode;
+        beatFlashModes = (effect & 1) != 0 ? beatFlashModes | mask : beatFlashModes & ~mask;
+        beatColorModes = (effect & 2) != 0 ? beatColorModes | mask : beatColorModes & ~mask;
+    }
+
     public static volatile int harmonicRadius = 4;
     public static volatile int harmonicSilence = 0;
     public static volatile boolean roomPreview = false;
