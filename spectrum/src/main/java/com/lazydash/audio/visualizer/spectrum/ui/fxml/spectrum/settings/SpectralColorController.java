@@ -5,6 +5,8 @@ import com.lazydash.audio.visualizer.spectrum.core.strip.PaletteBook;
 import com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer;
 import com.lazydash.audio.visualizer.spectrum.core.strip.RotationSettings;
 import com.lazydash.audio.visualizer.spectrum.system.config.WindowProperty;
+import com.lazydash.audio.visualizer.spectrum.core.strip.MoodPalette;
+import com.lazydash.audio.visualizer.spectrum.core.strip.ColorGradient;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.WeakChangeListener;
 import javafx.scene.canvas.Canvas;
@@ -14,7 +16,16 @@ import javafx.scene.paint.Color;
 
 public class SpectralColorController {
     public ComboBox<String> barsColor, preview, silence, direction;
-    public ComboBox<String> palette;
+    public ComboBox<String> palette, mood;
+    public Label paletteLabel, moodStatus;
+    public Canvas moodSample;
+    private final ChangeListener<ColorGradient> moodChanged = (obs, old, next) -> drawPalette();
+
+    private boolean usingMood() { return MoodPalette.enabled(CoreConfig.moodScheme); }
+
+    private int selectedPalette() {
+        return usingMood() ? CoreConfig.moodFallback : CoreConfig.harmonicPalette;
+    }
     public Button editPalette, deletePalette, rotation;
     public CheckBox showWindowCheckBox, invert;
     public GridPane harmonic, gradient;
@@ -26,7 +37,7 @@ public class SpectralColorController {
     private boolean syncing;
 
     private void display(int index) {
-        if (index < 0 || index >= palette.getItems().size() || palette.isShowing()
+        if (usingMood() || index < 0 || index >= palette.getItems().size() || palette.isShowing()
                 || index == palette.getSelectionModel().getSelectedIndex()) return;
         syncing = true;
         try {
@@ -44,11 +55,15 @@ public class SpectralColorController {
         invert.setSelected(CoreConfig.gradientInverted);
         gradient.managedProperty().bind(gradient.visibleProperty());
         preview.getItems().addAll("Strip", "Room");
+        mood.getItems().addAll("Off", "Monochromatic", "Analogous", "Complementary", "Triadic");
+        mood.getSelectionModel().select(valid(mood, CoreConfig.moodScheme));
+        moodSample.managedProperty().bind(moodSample.visibleProperty());
+        moodStatus.managedProperty().bind(moodStatus.visibleProperty());
         palette.getItems().addAll(PaletteBook.current().names());
         silence.getItems().addAll("Fade to black", "Dim background", "Slow waves");
         barsColor.getSelectionModel().select(valid(barsColor, CoreConfig.barsColorMode));
         preview.getSelectionModel().select(CoreConfig.roomPreview ? 1 : 0);
-        palette.getSelectionModel().select(valid(palette, CoreConfig.harmonicPalette));
+        palette.getSelectionModel().select(valid(palette, selectedPalette()));
         silence.getSelectionModel().select(valid(silence, CoreConfig.harmonicSilence));
         radius.setValue(CoreConfig.harmonicRadius);
         showWindowCheckBox.setSelected(CoreConfig.showColorMapWindow);
@@ -61,11 +76,19 @@ public class SpectralColorController {
         palette.getSelectionModel().selectedIndexProperty().addListener((o, old, selected) -> {
             int index = selected.intValue();
             if (!syncing && index >= 0) {
-                PaletteBook.select(index);
+                if (usingMood()) CoreConfig.moodFallback = index;
+                else PaletteBook.select(index);
                 WindowProperty.paletteIndex.set(-1);
                 drawPalette();
             }
         });
+        mood.getSelectionModel().selectedIndexProperty().addListener((o, a, b) -> {
+            CoreConfig.moodScheme = b.intValue();
+            WindowProperty.paletteIndex.set(-1);
+            WindowProperty.moodColors.set(null);
+            refresh(selectedPalette());
+        });
+        WindowProperty.moodColors.addListener(new WeakChangeListener<>(moodChanged));
         WindowProperty.paletteIndex.addListener(new WeakChangeListener<>(paletteChanged));
         palette.setOnHidden(e -> javafx.application.Platform.runLater(() -> display(WindowProperty.paletteIndex.get())));
         display(WindowProperty.paletteIndex.get());
@@ -81,7 +104,9 @@ public class SpectralColorController {
 
     private void rotationLabel() {
         var settings = RotationSettings.current();
-        rotation.setText(settings.enabled ? "Auto · " + settings.interval + " s" : "Auto · Off");
+        rotation.setDisable(usingMood());
+        paletteLabel.setText(usingMood() ? "Fallback palette" : "Palette");
+        rotation.setText(usingMood() ? "Auto · Paused" : settings.enabled ? "Auto · " + settings.interval + " s" : "Auto · Off");
     }
 
     public void configureRotation() {
@@ -93,7 +118,7 @@ public class SpectralColorController {
         rotationLabel();
         syncing = true;
         palette.getItems().setAll(PaletteBook.current().names());
-        palette.getSelectionModel().select(index);
+        palette.getSelectionModel().select(valid(palette, index));
         syncing = false;
         apply();
     }
@@ -105,7 +130,7 @@ public class SpectralColorController {
     private void open(boolean editing, boolean blank) {
         var editor = new PaletteEditor(palette.getScene().getWindow(), palette.getSelectionModel().getSelectedIndex(), editing, blank);
         editor.show();
-        refresh(CoreConfig.harmonicPalette);
+        refresh(selectedPalette());
     }
 
     public void delete() {
@@ -136,6 +161,17 @@ public class SpectralColorController {
         editPalette.setDisable(index < PaletteBook.BUILT_INS);
         deletePalette.setDisable(index < PaletteBook.BUILT_INS);
         var colors = PaletteBook.current().get(index);
+        paint(swatch, colors);
+        moodStatus.setVisible(usingMood());
+        moodSample.setVisible(usingMood());
+        if (usingMood()) {
+            var generated = WindowProperty.moodColors.get();
+            moodStatus.setText(generated == null ? "Using fallback" : "Python palette");
+            paint(moodSample, generated == null ? colors : generated);
+        }
+    }
+
+    private void paint(Canvas swatch, ColorGradient colors) {
         boolean frequency = CoreConfig.barsColorMode == StripRenderer.FREQUENCY;
         var gc = swatch.getGraphicsContext2D();
         for (int x = 0; x < swatch.getWidth(); x++) {

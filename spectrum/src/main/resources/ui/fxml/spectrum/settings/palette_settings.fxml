@@ -13,7 +13,7 @@
     </GridPane>
     <CheckBox fx:id="showWindowCheckBox" text="Show color map window for Music mood"/>
     <GridPane fx:id="harmonic" hgap="20" vgap="10">
-        <Label text="Palette" prefWidth="162"/>
+        <Label fx:id="paletteLabel" text="Palette" prefWidth="162"/>
         <ComboBox fx:id="palette" prefWidth="220" GridPane.columnIndex="1"/>
         <Canvas fx:id="swatch" width="220" height="14" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
         <HBox spacing="6" GridPane.rowIndex="2" GridPane.columnSpan="3">
@@ -23,6 +23,10 @@
             <Button fx:id="deletePalette" text="Delete" onAction="#delete"/>
             <Button fx:id="rotation" onAction="#configureRotation"/>
         </HBox>
+        <Label text="Mood palette" GridPane.rowIndex="5"/>
+        <ComboBox fx:id="mood" prefWidth="220" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
+        <Label fx:id="moodStatus" GridPane.rowIndex="6"/>
+        <Canvas fx:id="moodSample" width="220" height="14" GridPane.rowIndex="6" GridPane.columnIndex="1"/>
         <Label text="Smoothing radius" GridPane.rowIndex="3"/>
         <Slider fx:id="radius" min="0" max="12" majorTickUnit="1" minorTickCount="0" snapToTicks="true"
                 blockIncrement="1" GridPane.rowIndex="3" GridPane.columnIndex="1"/>

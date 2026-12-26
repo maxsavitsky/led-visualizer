@@ -14,6 +14,8 @@ public class StripSettingsTest {
         store.persist(CoreConfig.class, backup.toString());
         try {
             CoreConfig.barsColorMode = 2;
+            CoreConfig.moodScheme = 4;
+            CoreConfig.moodFallback = 8;
             CoreConfig.harmonicRadius = 11;
             CoreConfig.harmonicPalette = 6;
             CoreConfig.harmonicSilence = 1;
@@ -23,6 +25,8 @@ public class StripSettingsTest {
             store.load(CoreConfig.class, backup.toString());
             store.load(CoreConfig.class, path.toString());
             assertEquals(2, CoreConfig.barsColorMode);
+            assertEquals(4, CoreConfig.moodScheme);
+            assertEquals(8, CoreConfig.moodFallback);
             assertEquals(11, CoreConfig.harmonicRadius);
             assertEquals(6, CoreConfig.harmonicPalette);
             assertEquals(1, CoreConfig.harmonicSilence);

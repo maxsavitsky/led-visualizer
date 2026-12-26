@@ -95,6 +95,8 @@ public final class PaletteBook {
     public int delete(int index) {
         if (index < BUILT_INS || index >= names.size()) throw new IllegalArgumentException();
         RotationSettings.current().remove(index);
+        if (CoreConfig.moodFallback == index) CoreConfig.moodFallback = 0;
+        else if (CoreConfig.moodFallback > index) CoreConfig.moodFallback--;
         return publish(index, null, null);
     }
 
@@ -110,8 +112,12 @@ public final class PaletteBook {
             out.append('\n');
         }
         CoreConfig.customPalettes = out.toString();
-        if (replacement == null) CoreConfig.harmonicPalette = 0;
+        if (replacement == null) {
+            if (!MoodPalette.enabled(CoreConfig.moodScheme) || CoreConfig.harmonicPalette == index)
+                CoreConfig.harmonicPalette = 0;
+            else if (CoreConfig.harmonicPalette > index) CoreConfig.harmonicPalette--;
+        } else if (MoodPalette.enabled(CoreConfig.moodScheme)) CoreConfig.moodFallback = index;
         else select(index);
-        return CoreConfig.harmonicPalette;
+        return MoodPalette.enabled(CoreConfig.moodScheme) ? CoreConfig.moodFallback : CoreConfig.harmonicPalette;
     }
 }

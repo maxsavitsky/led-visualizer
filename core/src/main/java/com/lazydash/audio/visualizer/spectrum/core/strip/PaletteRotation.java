@@ -5,6 +5,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /** Capture-local clock. Sample both gradients at the same frequency/level in the current frame. */
 final class PaletteRotation {
+    private MoodPalette mood;
     private PaletteBook book;
     private String config;
     private RotationSettings settings;
@@ -19,7 +20,7 @@ final class PaletteRotation {
     int target() { return target; }
     long revision() { return revision; }
 
-    void reset() { book = null; target = -1; }
+    void reset() { book = null; target = -1; mood = null; }
 
     void update(long now) {
         ColorGradient draft = PaletteBook.draft();
@@ -32,6 +33,16 @@ final class PaletteRotation {
         String value = CoreConfig.paletteRotation;
         long request = PaletteBook.manualRevision();
         int selection = CoreConfig.harmonicPalette;
+        int scheme = CoreConfig.moodScheme;
+        if (MoodPalette.enabled(scheme)) {
+            book = null;
+            revision = request;
+            target = -1;
+            if (mood == null) mood = new MoodPalette();
+            mood.update(scheme, current.get(CoreConfig.moodFallback), now);
+            return;
+        }
+        mood = null;
         boolean manual = request != revision || (book == current && selection != base);
         revision = request;
         if (book != current || !java.util.Objects.equals(config, value) || manual) {
@@ -73,6 +84,11 @@ final class PaletteRotation {
     }
 
     int color(double position, double brightness) {
+        if (mood != null) return mood.color(position, brightness);
+        return blend(from, to, fraction, position, brightness);
+    }
+
+    static int blend(ColorGradient from, ColorGradient to, double fraction, double position, double brightness) {
         int b = to.color(position, brightness);
         if (from == to) return b;
         int a = from.color(position, brightness);
