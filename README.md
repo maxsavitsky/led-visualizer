@@ -200,3 +200,85 @@ hard limit. Set strength to 0% and gain to 100% to reproduce the original output
 The meter counts LEDs above 100% after gain and before compression, palette
 lookup and the silence transition. It reads zero once the live layer fades out.
 It does not measure remaining clipping or physical LED brightness.
+
+### Beat Waves
+
+Choose Beat Waves under Spectral color. Each detected onset launches a wave.
+Try Start to end, End to start, From center, To center, Random origin,
+Room center or Point in room. In the last option, click or drag on the diagram.
+Room paths use straight-line distance from the origin to each LED. The closest
+LED lights first. Decay controls the trailing edge. Smoothing widens the front.
+
+Harmonic Spectrum, Frequency Gradient, Aurora, Cinematic and Fluid each remember
+a Beat reaction (Off by default, Brightness, Palette shift or Both). Sensitivity,
+Strength and Decay are shared. Higher sensitivity accepts smaller rises. Start
+at 50%, 85% and 45%. Lower sensitivity if hi-hats trigger extra pulses.
+
+The detector measures rises in the bass and attack bands before FFT smoothing.
+Up to eight intervals between 300 and 1200 ms provide the initial tempo.
+The detector also tracks positive changes in individual bass bins. When onsets
+are irregular, it looks for repeating patterns in 3–6 seconds of bass history.
+Stability reflects interval consistency or pattern strength. The display clears after
+two missed periods. A wave uses 500 ms before a measured interval is available.
+No pulses are extrapolated. Syncopation and subdivisions can produce half or
+double tempo. The percentage is a heuristic, not a probability.
+
+### Beat Waves · Multiple Waves
+
+Classic is the default. Choose Multiple Waves under Wave type to keep previous
+fronts moving on each hit. Both types remember their direction, room point,
+sensitivity, strength and decay separately. Classic keeps the existing shared
+beat controls for reactions in the other visualizations.
+
+- Manual sets travel time from 0.2 to 10 seconds (default 2 seconds).
+- BPM Sync sets travel to ½, 1, 2, 4 or 8 beat intervals, sampled at launch.
+- Lifetime (0.1–10 seconds) limits how long the wave lives. It fades over the
+  last quarter. A short lifetime can stop it before it reaches the far end.
+  A wave leaving the strip never wraps around.
+- Wave width (1–100%) sets the basic width relative to the path. Decay extends
+  its tail. Smoothing softens edges.
+- Launch fires on the first detected beat and then every 1, 2, 3, 4 or 8 beats.
+
+Direction, travel and lifetime changes apply to new waves. Width, decay and
+strength update live. Overlapping brightness uses Screen and palette color
+follows the LED position. After the last wave, the silence setting takes over.
+
+### Beat Waves · Shockwave, Pulse and Ripple
+
+The Wave type picker remembers separate motion and rhythm settings for each
+variant. Changing type discards pending waves. Palette and silence settings
+are shared.
+
+- Shockwave starts with a local flash, then the front widens and loses energy.
+  Flash brightness (0–100%) controls the initial accent. Zero keeps the wave.
+  The default is From center, 0.8 seconds and 100% flash.
+- Pulse brightens the whole strip together, preserving the palette gradient.
+  Lifetime defaults to 0.4 seconds. Decay controls how quickly the pulse fades.
+  Direction, width and travel speed are hidden for Pulse.
+- Ripple launches 2–8 fronts per selected beat, spaced 50–500 ms apart.
+  Defaults are 3 fronts, 180 ms apart, from the center. Each successive front
+  has 72% of its predecessor's intensity. All fronts of one series share an
+  origin, including Random origin. Lifetime applies to each front separately.
+  At fast tempos, try Every 2nd beat to leave space between series.
+
+### Beat Waves · color, overlap and brightness
+
+Each of the five types remembers its own settings. The starting values reproduce
+the previous output. Position uses the existing spatial gradient. Fixed selects
+one point on the palette. Random per beat, Beat strength and Sequence assign
+a palette position to each launch. Sequence cycles over eight evenly spaced
+positions including both ends. Ripple echoes inherit the initiating hit's color.
+Palette rotation can change the color at a stored position.
+
+For overlapping waves choose Screen (default), Add or Lighten. Screen softens
+overlaps, Add retains headroom above 100% until compression, and Lighten keeps
+the brighter color by HSV value. Classic has a single wave and hides blending.
+For Position and Fixed all waves at a pixel use the same hue, so their levels
+are combined before palette lookup. For per-hit colors the renderer combines
+RGB and scales the channels together to preserve the resulting hue.
+
+Beat to brightness controls how strongly the detected hit changes intensity.
+At 0% even weak beats launch at full configured strength. At 100% the original
+hit strength applies. Gain defaults to 100%, threshold to 60%, and compression
+strength to 0%. The meter shows the fraction above 100% after gain and before
+compression. Compression changes the displayed peaks without lowering the meter.

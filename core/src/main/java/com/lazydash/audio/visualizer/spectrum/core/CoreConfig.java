@@ -26,7 +26,8 @@ public class CoreConfig {
 
     public static boolean effectChart() {
         int mode = barsColorMode;
-        return com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer.ambient(mode)
+        return (com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer.ambient(mode)
+                || mode == com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer.BEAT_WAVES)
                 ^ ((chartOverrides & (1 << mode)) != 0);
     }
 
@@ -43,6 +44,35 @@ public class CoreConfig {
     public static volatile String auroraCompression = "";
     public static volatile String cinematicCompression = "";
     public static volatile String fluidCompression = "";
+    public static volatile String classicStyle = "", multipleStyle = "", shockStyle = "", pulseStyle = "", rippleStyle = "";
+    public static volatile int waveType = 0;
+    public static volatile int shockFlash = 100, rippleCount = 3, rippleIntervalMs = 180;
+    // Inactive desktop profiles. The current profile uses the original 6.1 fields.
+    public static volatile String multipleProfile = "", shockProfile = "", pulseProfile = "", rippleProfile = "";
+    public static volatile int multiDirection = 0, multiX = 50, multiY = 50;
+    public static volatile int multiSensitivity = 50, multiStrength = 85, multiDecay = 45;
+    public static volatile int waveSpeed = 0, waveSync = 2, waveStride = 0;
+    public static volatile int waveTravelMs = 2000, waveLifeMs = 2000, waveWidth = 10;
+
+    public static boolean multipleWaves() {
+        return barsColorMode == com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer.BEAT_WAVES && waveType >= 1 && waveType <= 4;
+    }
+
+    public static volatile int beatDirection = 0, beatX = 50, beatY = 50;
+    public static volatile int beatSensitivity = 50, beatStrength = 85, beatDecay = 45;
+    public static volatile int beatFlashModes = 0, beatColorModes = 0;
+
+    public static int beatReaction(int mode) {
+        int mask = 1 << mode;
+        return ((beatFlashModes & mask) == 0 ? 0 : 1) + ((beatColorModes & mask) == 0 ? 0 : 2);
+    }
+
+    public static void setBeatReaction(int mode, int effect) {
+        int mask = 1 << mode;
+        beatFlashModes = (effect & 1) != 0 ? beatFlashModes | mask : beatFlashModes & ~mask;
+        beatColorModes = (effect & 2) != 0 ? beatColorModes | mask : beatColorModes & ~mask;
+    }
+
     public static volatile int harmonicRadius = 4;
     public static volatile int harmonicSilence = 0;
     public static volatile boolean roomPreview = false;

@@ -11,6 +11,7 @@ public final class StripFrame {
     private final boolean silent;
     private final int paletteIndex;
     private final long selectionRevision;
+    public final int bpm, beatConfidence;
     private final int meterMode, overLimitTenths;
 
     /** Percentage in tenths, before compression. Discard frames from a previous mode. */
@@ -24,11 +25,13 @@ public final class StripFrame {
     }
 
     StripFrame(byte[] rgb, byte[] spectrumPacket, boolean silent, int paletteIndex, long selectionRevision) {
-        this(rgb, spectrumPacket, silent, paletteIndex, selectionRevision, -1, 0);
+        this(rgb, spectrumPacket, silent, paletteIndex, selectionRevision, -1, 0, 0, 0);
     }
 
     StripFrame(byte[] rgb, byte[] spectrumPacket, boolean silent, int paletteIndex, long selectionRevision,
-               int meterMode, int overLimitTenths) {
+               int meterMode, int overLimitTenths, int bpm, int beatConfidence) {
+        this.bpm = bpm;
+        this.beatConfidence = beatConfidence;
         this.meterMode = meterMode;
         this.overLimitTenths = overLimitTenths;
         this.paletteIndex = paletteIndex;

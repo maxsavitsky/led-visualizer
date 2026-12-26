@@ -59,6 +59,8 @@ public class SpectralView extends GridPane {
         WindowProperty.moodColors.set(MoodPalette.detected(CoreConfig.moodScheme,
                 TimeUnit.NANOSECONDS.toMillis(System.nanoTime())));
         WindowProperty.paletteIndex.set(frame == null ? -1 : frame.paletteIndex());
+        WindowProperty.tempo.set(frame == null || frame.bpm == 0 ? "— BPM"
+                : frame.bpm + " BPM   ·   " + frame.beatConfidence + "% stability");
         WindowProperty.overLimitTenths.set(frame == null ? 0 : frame.overLimitTenths(CoreConfig.barsColorMode));
         preview.draw(frame, getScene().getHeight());
         boolean effect = CoreConfig.effectChart();

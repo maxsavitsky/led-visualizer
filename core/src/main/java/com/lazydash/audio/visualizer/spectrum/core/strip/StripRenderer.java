@@ -13,8 +13,15 @@ public final class StripRenderer {
     public static final int AURORA = 4;
     public static final int CINEMATIC = 5;
     public static final int FLUID = 6;
+    public static final int BEAT_WAVES = 7;
+    private final BeatWave wave = new BeatWave();
+    private final MultipleWaves multiple = new MultipleWaves();
+    private int previousWaveType;
+    private String waveSettings;
+    private WaveStyle style = WaveStyle.DEFAULT;
+    private BeatDetector.Beat lastBeat;
     public static boolean ambient(int mode) { return mode >= AURORA && mode <= FLUID; }
-    public static boolean rgbMode(int mode) { return mode == HARMONIC || mode == FREQUENCY || ambient(mode); }
+    public static boolean rgbMode(int mode) { return mode == HARMONIC || mode == FREQUENCY || ambient(mode) || mode == BEAT_WAVES; }
 
     public static final int LINEAR = 0, FROM_CENTER = 1, TO_CENTER = 2;
 
@@ -47,11 +54,22 @@ public final class StripRenderer {
     }
 
     public StripFrame render(List<FrequencyBar> bars, long nowMs) {
+        return render(bars, null, nowMs);
+    }
+
+    public StripFrame render(List<FrequencyBar> bars, BeatDetector.Beat beat, long nowMs) {
         if (bars != lastInput) {
             lastAudioMs = nowMs;
             lastInput = bars;
         }
         int mode = CoreConfig.barsColorMode;
+        int type = mode == BEAT_WAVES ? CoreConfig.waveType : 0;
+        boolean multi = type >= 1 && type <= WaveType.RIPPLE;
+        if (type != previousWaveType) {
+            multiple.reset(lastBeat);
+            previousWaveType = type;
+        }
+        lastBeat = beat;
         if (mode != lastMode) {
             hadSound = false;
             field.reset();
@@ -73,7 +91,30 @@ public final class StripRenderer {
         boolean active = false;
         boolean fresh = bins > 0 && nowMs - lastAudioMs <= 150;
         boolean ambient = ambient(mode);
-        if (ambient) {
+        boolean waves = mode == BEAT_WAVES;
+        int reaction = waves ? 0 : CoreConfig.beatReaction(mode);
+        double pulse = 0;
+        if (beat != null && reaction != 0) {
+            double age = Math.max(0, nowMs-beat.time)/beat.period;
+            if (age < 1) pulse = beat.strength * CoreConfig.beatStrength/100.0
+                    * Math.exp(-age/(.025+.003*CoreConfig.beatDecay)) * (1-age);
+        }
+        if (waves) {
+            String saved = WaveStyle.settings(type);
+            if (!java.util.Objects.equals(saved,waveSettings)) {
+                style = WaveStyle.parse(saved);
+                waveSettings = saved;
+            }
+            if (multi) multiple.style(style,colors);
+            else wave.style(style);
+        }
+        if (multi) {
+            multiple.update(beat, nowMs, n, radius, type);
+            active = multiple.size() > 0;
+        } else if (waves) {
+            wave.update(beat, nowMs, n);
+            active = wave.active();
+        } else if (ambient) {
             active = field.update(mode, bars, fresh, n, radius, nowMs);
         } else if (fresh) {
             // Keep the MAXPC first-284 convention. Stretch shorter FFT profiles over the strip.
@@ -90,7 +131,7 @@ public final class StripRenderer {
             hadSound = true;
             lastSoundMs = nowMs;
         }
-        if (active && !ambient) {
+        if (active && !ambient && !waves) {
             // Triangular RMS window, renormalized at the two open ends.
             for (int i = 0; i < n; i++) {
                 double sum = 0;
@@ -105,6 +146,7 @@ public final class StripRenderer {
             }
         }
         double mix = hadSound ? Math.max(0, 1 - (nowMs-lastSoundMs) / 500.0) : 0;
+        if (waves) mix = multi ? multiple.mix() : wave.mix();
         int over = 0;
         if (ambient) {
             mix = field.mix();
@@ -120,14 +162,27 @@ public final class StripRenderer {
             double position = ambient ? field.position[i]
                     : mode == FREQUENCY ? gradientPosition(i, n, direction, inverted) : level;
             double brightness;
-            if (ambient) {
+            if (multi) {
+                position = i/(double)Math.max(1,n-1);
+                brightness = multiple.light(i);
+            } else if (waves) {
+                position = wave.position(i);
+                brightness = wave.light(i);
+            } else if (ambient) {
                 double amplified = clip.amplify(field.light[i]);
                 if (mix > 0 && amplified > 1) over++;
                 brightness = clip.compress(amplified);
             } else {
                 brightness = Math.sqrt(level);
             }
-            int live = colors.color(position, brightness);
+            if ((reaction & 1) != 0) brightness += pulse*(1-brightness);
+            if ((reaction & 2) != 0) position += pulse*(position < .5 ? .5 : -.5);
+            if (waves) {
+                double amplified = style.clip.amplify(brightness);
+                if (amplified > 1) over++;
+                brightness = style.clip.compress(amplified);
+            }
+            int live = multi ? multiple.color(i,position,brightness) : colors.color(position, brightness);
             int idle = 0;
             if (mix < 1 && silence == DIM) idle = colors.color(mode == FREQUENCY ? position : .35, .16);
             if (mix < 1 && silence == ANIMATED) {
@@ -137,11 +192,13 @@ public final class StripRenderer {
             for (int c = 0; c < 3; c++) {
                 int shift = 16 - c * 8;
                 int a = (live >> shift) & 255, b = (idle >> shift) & 255;
-                rgb[i*3+c] = (byte) Math.round(b + (a-b)*mix);
+                rgb[i*3+c] = (byte) Math.round(multi ? Math.min(255, a + b*(1-mix)) : b + (a-b)*mix);
             }
         }
+        int bpm = beat == null ? 0 : beat.bpm(nowMs);
         previous = new StripFrame(rgb, null, !active, colors.target(), colors.revision(),
-                mode, n > 0 ? (int) Math.round(1000.0 * over / n) : 0);
+                mode, n > 0 ? (int) Math.round(1000.0 * over / n) : 0,
+                bpm, bpm == 0 ? 0 : (int)Math.round(100*beat.confidence));
         return previous;
     }
 }
