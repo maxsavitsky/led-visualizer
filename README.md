@@ -222,3 +222,23 @@ Stability reflects interval consistency or pattern strength. The display clears 
 two missed periods. A wave uses 500 ms before a measured interval is available.
 No pulses are extrapolated. Syncopation and subdivisions can produce half or
 double tempo. The percentage is a heuristic, not a probability.
+
+### Beat Waves · Multiple Waves
+
+Classic is the default. Choose Multiple Waves under Wave type to keep previous
+fronts moving on each hit. Both types remember their direction, room point,
+sensitivity, strength and decay separately. Classic keeps the existing shared
+beat controls for reactions in the other visualizations.
+
+- Manual sets travel time from 0.2 to 10 seconds (default 2 seconds).
+- BPM Sync sets travel to ½, 1, 2, 4 or 8 beat intervals, sampled at launch.
+- Lifetime (0.1–10 seconds) limits how long the wave lives. It fades over the
+  last quarter. A short lifetime can stop it before it reaches the far end.
+  A wave leaving the strip never wraps around.
+- Wave width (1–100%) sets the basic width relative to the path. Decay extends
+  its tail. Smoothing softens edges.
+- Launch fires on the first detected beat and then every 1, 2, 3, 4 or 8 beats.
+
+Direction, travel and lifetime changes apply to new waves. Width, decay and
+strength update live. Overlapping brightness uses Screen and palette color
+follows the LED position. After the last wave, the silence setting takes over.

@@ -50,24 +50,88 @@ public class SpectralColorController {
         for (int i=0; i<CoreConfig.MAX_LED_COUNT; i++)
             g.fillRect(9+room.x(i), 8+room.y(i), 2, 2);
         g.setFill(Color.ORANGE);
-        g.fillOval(5+CoreConfig.beatX*2, 4+CoreConfig.beatY*1.25, 10, 10);
+        g.fillOval(5+(CoreConfig.multipleWaves() ? CoreConfig.multiX : CoreConfig.beatX)*2, 4+(CoreConfig.multipleWaves() ? CoreConfig.multiY : CoreConfig.beatY)*1.25, 10, 10);
     }
 
     private void setOrigin(double x, double y) {
-        CoreConfig.beatX = Math.max(0, Math.min(100,(int)Math.round((x-10)/2)));
-        CoreConfig.beatY = Math.max(0, Math.min(100,(int)Math.round((y-9)/1.25)));
+        int px = Math.max(0, Math.min(100,(int)Math.round((x-10)/2)));
+        int py = Math.max(0, Math.min(100,(int)Math.round((y-9)/1.25)));
+        if (CoreConfig.multipleWaves()) {
+            CoreConfig.multiX = px;
+            CoreConfig.multiY = py;
+        } else {
+            CoreConfig.beatX = px;
+            CoreConfig.beatY = py;
+        }
         drawOrigin();
+    }
+
+    public GridPane waveSettings;
+    public ComboBox<String> waveType, waveSpeed, waveSync, waveStride;
+    public Slider waveTravel, waveLife, waveWidth;
+    public Label waveTypeLabel, waveSpeedLabel, waveSyncLabel, waveStrideLabel,
+            waveTravelLabel, waveLifeLabel, waveWidthLabel, waveTravelValue, waveLifeValue, waveWidthValue;
+
+    private void initWaves() {
+        waveSettings.managedProperty().bind(waveSettings.visibleProperty());
+        for (var node : waveSettings.getChildren()) node.managedProperty().bind(node.visibleProperty());
+        waveType.getItems().addAll("Classic", "Multiple Waves");
+        waveType.getSelectionModel().select(valid(waveType, CoreConfig.waveType));
+        waveType.getSelectionModel().selectedIndexProperty().addListener((o,a,b) -> {
+            CoreConfig.waveType = b.intValue();
+            showRhythm();
+        });
+        waveSpeed.getItems().addAll("Manual", "BPM Sync");
+        waveSpeed.getSelectionModel().select(valid(waveSpeed, CoreConfig.waveSpeed));
+        waveSpeed.getSelectionModel().selectedIndexProperty().addListener((o,a,b) -> {
+            CoreConfig.waveSpeed = b.intValue();
+            showRhythm();
+        });
+        waveSync.getItems().addAll("½", "1", "2", "4", "8");
+        waveSync.getSelectionModel().select(valid(waveSync, CoreConfig.waveSync));
+        waveSync.getSelectionModel().selectedIndexProperty().addListener((o,a,b) -> {
+            CoreConfig.waveSync = b.intValue();
+        });
+        waveStride.getItems().addAll("Every beat", "Every 2nd beat", "Every 3rd beat", "Every 4th beat", "Every 8th beat");
+        waveStride.getSelectionModel().select(valid(waveStride, CoreConfig.waveStride));
+        waveStride.getSelectionModel().selectedIndexProperty().addListener((o,a,b) -> {
+            CoreConfig.waveStride = b.intValue();
+        });
+        waveTravel.setValue(CoreConfig.waveTravelMs/100.0);
+        waveTravelValue.textProperty().bind(waveTravel.valueProperty().divide(10.0).asString("%.1f s"));
+        waveTravel.valueProperty().addListener((o,a,b) -> CoreConfig.waveTravelMs = (int)Math.round(b.doubleValue())*100);
+        waveLife.setValue(CoreConfig.waveLifeMs/100.0);
+        waveLifeValue.textProperty().bind(waveLife.valueProperty().divide(10.0).asString("%.1f s"));
+        waveLife.valueProperty().addListener((o,a,b) -> CoreConfig.waveLifeMs = (int)Math.round(b.doubleValue())*100);
+        waveWidth.setValue(CoreConfig.waveWidth);
+        waveWidthValue.textProperty().bind(waveWidth.valueProperty().asString("%.0f%%"));
+        waveWidth.valueProperty().addListener((o,a,b) -> CoreConfig.waveWidth = (int)Math.round(b.doubleValue()));
     }
 
     private void showRhythm() {
         int mode = CoreConfig.barsColorMode;
         boolean waves = mode == StripRenderer.BEAT_WAVES;
+        boolean multi = CoreConfig.multipleWaves();
+        waveSettings.setVisible(waves);
+        for (var node : waveSettings.getChildren())
+            node.setVisible(multi || node == waveType || node == waveTypeLabel);
+        boolean synced = multi && CoreConfig.waveSpeed == 1;
+        waveSync.setVisible(synced);
+        waveSyncLabel.setVisible(synced);
+        waveTravel.setVisible(multi && !synced);
+        waveTravelLabel.setVisible(waveTravel.isVisible());
+        waveTravelValue.setVisible(waveTravel.isVisible());
+        int direction = multi ? CoreConfig.multiDirection : CoreConfig.beatDirection;
+        beatDirection.getSelectionModel().select(valid(beatDirection, direction));
+        beatSensitivity.setValue(multi ? CoreConfig.multiSensitivity : CoreConfig.beatSensitivity);
+        beatStrength.setValue(multi ? CoreConfig.multiStrength : CoreConfig.beatStrength);
+        beatDecay.setValue(multi ? CoreConfig.multiDecay : CoreConfig.beatDecay);
         rhythm.setVisible(StripRenderer.rgbMode(mode));
         beatLabel.setText(waves ? "Wave direction" : "Beat reaction");
         beatReaction.setVisible(!waves);
         beatDirection.setVisible(waves);
         if (!waves) beatReaction.getSelectionModel().select(CoreConfig.beatReaction(mode));
-        origin.setVisible(waves && CoreConfig.beatDirection == 6);
+        origin.setVisible(waves && direction == 6);
         if (origin.isVisible()) drawOrigin();
     }
 
@@ -82,22 +146,32 @@ public class SpectralColorController {
                 "Random origin","Room center","Point in room");
         beatDirection.getSelectionModel().select(valid(beatDirection, CoreConfig.beatDirection));
         beatDirection.getSelectionModel().selectedIndexProperty().addListener((o,a,b) -> {
-            CoreConfig.beatDirection = b.intValue();
+            if (CoreConfig.multipleWaves()) CoreConfig.multiDirection = b.intValue();
+            else CoreConfig.beatDirection = b.intValue();
             showRhythm();
         });
         beatReaction.getSelectionModel().selectedIndexProperty().addListener((o,a,b) ->
                 CoreConfig.setBeatReaction(CoreConfig.barsColorMode, b.intValue()));
         origin.setOnMousePressed(e -> setOrigin(e.getX(),e.getY()));
         origin.setOnMouseDragged(e -> setOrigin(e.getX(),e.getY()));
-        beatSensitivity.setValue(CoreConfig.beatSensitivity);
         sensitivityText.textProperty().bind(beatSensitivity.valueProperty().asString("%.0f%%"));
-        beatSensitivity.valueProperty().addListener((o,a,b) -> CoreConfig.beatSensitivity = (int)Math.round(b.doubleValue()));
-        beatStrength.setValue(CoreConfig.beatStrength);
+        beatSensitivity.valueProperty().addListener((o,a,b) -> {
+            int value = (int)Math.round(b.doubleValue());
+            if (CoreConfig.multipleWaves()) CoreConfig.multiSensitivity = value;
+            else CoreConfig.beatSensitivity = value;
+        });
         strengthText.textProperty().bind(beatStrength.valueProperty().asString("%.0f%%"));
-        beatStrength.valueProperty().addListener((o,a,b) -> CoreConfig.beatStrength = (int)Math.round(b.doubleValue()));
-        beatDecay.setValue(CoreConfig.beatDecay);
+        beatStrength.valueProperty().addListener((o,a,b) -> {
+            int value = (int)Math.round(b.doubleValue());
+            if (CoreConfig.multipleWaves()) CoreConfig.multiStrength = value;
+            else CoreConfig.beatStrength = value;
+        });
         decayText.textProperty().bind(beatDecay.valueProperty().asString("%.0f%%"));
-        beatDecay.valueProperty().addListener((o,a,b) -> CoreConfig.beatDecay = (int)Math.round(b.doubleValue()));
+        beatDecay.valueProperty().addListener((o,a,b) -> {
+            int value = (int)Math.round(b.doubleValue());
+            if (CoreConfig.multipleWaves()) CoreConfig.multiDecay = value;
+            else CoreConfig.beatDecay = value;
+        });
         showRhythm();
     }
 
@@ -167,6 +241,7 @@ public class SpectralColorController {
         harmonic.managedProperty().bind(harmonic.visibleProperty());
         compression.managedProperty().bind(compression.visibleProperty());
         overLimit.textProperty().bind(WindowProperty.overLimitTenths.divide(10.0).asString("%.1f%%"));
+        initWaves();
         initRhythm();
         bindClip(gain, gainValue);
         bindClip(threshold, thresholdValue);

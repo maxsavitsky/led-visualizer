@@ -53,7 +53,7 @@ public class FrequencyBarsFFTService implements FFTListener {
 
     @Override
     public void frame(double[] hzBins, double[] normalizedAmplitudes) {
-        beats.frame(hzBins, normalizedAmplitudes, System.nanoTime()/1_000_000L, CoreConfig.beatSensitivity);
+        beats.frame(hzBins, normalizedAmplitudes, System.nanoTime()/1_000_000L, CoreConfig.multipleWaves() ? CoreConfig.multiSensitivity : CoreConfig.beatSensitivity);
         try {
             lock.lock();
 

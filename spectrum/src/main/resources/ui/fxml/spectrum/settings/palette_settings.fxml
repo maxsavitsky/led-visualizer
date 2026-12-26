@@ -14,6 +14,25 @@
         <ComboBox fx:id="preview" prefWidth="220" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
     </GridPane>
     <CheckBox fx:id="showWindowCheckBox" text="Show color map window for Music mood"/>
+    <GridPane fx:id="waveSettings" hgap="20" vgap="8">
+        <Label text="Wave type" fx:id="waveTypeLabel" prefWidth="162" GridPane.rowIndex="0"/>
+        <ComboBox fx:id="waveType" prefWidth="220" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+        <Label text="Speed" fx:id="waveSpeedLabel" prefWidth="162" GridPane.rowIndex="1"/>
+        <ComboBox fx:id="waveSpeed" prefWidth="220" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+        <Label text="Beats per pass" fx:id="waveSyncLabel" prefWidth="162" GridPane.rowIndex="2"/>
+        <ComboBox fx:id="waveSync" prefWidth="220" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+        <Label text="Launch" fx:id="waveStrideLabel" prefWidth="162" GridPane.rowIndex="3"/>
+        <ComboBox fx:id="waveStride" prefWidth="220" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+        <Label text="Travel time" fx:id="waveTravelLabel" prefWidth="162" GridPane.rowIndex="4"/>
+        <Slider fx:id="waveTravel" prefWidth="220" min="2" max="100" blockIncrement="1" majorTickUnit="1" minorTickCount="0" snapToTicks="true" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+        <Label fx:id="waveTravelValue" GridPane.rowIndex="4" GridPane.columnIndex="2"/>
+        <Label text="Lifetime" fx:id="waveLifeLabel" prefWidth="162" GridPane.rowIndex="5"/>
+        <Slider fx:id="waveLife" prefWidth="220" min="1" max="100" blockIncrement="1" majorTickUnit="1" minorTickCount="0" snapToTicks="true" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+        <Label fx:id="waveLifeValue" GridPane.rowIndex="5" GridPane.columnIndex="2"/>
+        <Label text="Wave width" fx:id="waveWidthLabel" prefWidth="162" GridPane.rowIndex="6"/>
+        <Slider fx:id="waveWidth" prefWidth="220" min="1" max="100" blockIncrement="1" majorTickUnit="1" minorTickCount="0" snapToTicks="true" GridPane.rowIndex="6" GridPane.columnIndex="1"/>
+        <Label fx:id="waveWidthValue" GridPane.rowIndex="6" GridPane.columnIndex="2"/>
+    </GridPane>
     <GridPane fx:id="rhythm" hgap="20" vgap="8">
         <Label fx:id="beatLabel" prefWidth="162"/>
         <ComboBox fx:id="beatReaction" prefWidth="220" GridPane.columnIndex="1"/>

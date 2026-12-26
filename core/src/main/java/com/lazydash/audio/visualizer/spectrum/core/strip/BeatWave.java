@@ -23,7 +23,7 @@ final class BeatWave {
             x = CoreConfig.beatX;
             y = CoreConfig.beatY;
             count = n;
-            calculateDistances();
+            calculateDistances(distances, count, direction, x, y, randomOrigin);
         }
         phase = beat == null ? 2 : Math.max(0,now-beat.time)/beat.period;
         double smoothing = Math.max(0, Math.min(12, CoreConfig.harmonicRadius))/(double)Math.max(1,n);
@@ -32,7 +32,7 @@ final class BeatWave {
         amplitude = phase >= 1 ? 0 : beat.strength * CoreConfig.beatStrength/100.0;
     }
 
-    private void calculateDistances() {
+    static void calculateDistances(double[] distances, int count, int direction, int x, int y, double randomOrigin) {
         double min = Double.POSITIVE_INFINITY, max = 0;
         for (int i=0;i<count;i++) {
             double u = i/(double)Math.max(1,count-1);

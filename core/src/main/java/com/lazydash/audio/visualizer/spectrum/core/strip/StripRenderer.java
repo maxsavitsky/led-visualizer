@@ -15,6 +15,9 @@ public final class StripRenderer {
     public static final int FLUID = 6;
     public static final int BEAT_WAVES = 7;
     private final BeatWave wave = new BeatWave();
+    private final MultipleWaves multiple = new MultipleWaves();
+    private boolean wasMultiple;
+    private BeatDetector.Beat lastBeat;
     public static boolean ambient(int mode) { return mode >= AURORA && mode <= FLUID; }
     public static boolean rgbMode(int mode) { return mode == HARMONIC || mode == FREQUENCY || ambient(mode) || mode == BEAT_WAVES; }
 
@@ -58,6 +61,12 @@ public final class StripRenderer {
             lastInput = bars;
         }
         int mode = CoreConfig.barsColorMode;
+        boolean multi = mode == BEAT_WAVES && CoreConfig.waveType == 1;
+        if (multi != wasMultiple) {
+            multiple.reset(lastBeat);
+            wasMultiple = multi;
+        }
+        lastBeat = beat;
         if (mode != lastMode) {
             hadSound = false;
             field.reset();
@@ -87,7 +96,10 @@ public final class StripRenderer {
             if (age < 1) pulse = beat.strength * CoreConfig.beatStrength/100.0
                     * Math.exp(-age/(.025+.003*CoreConfig.beatDecay)) * (1-age);
         }
-        if (waves) {
+        if (multi) {
+            multiple.update(beat, nowMs, n, radius);
+            active = multiple.size() > 0;
+        } else if (waves) {
             wave.update(beat, nowMs, n);
             active = wave.active();
         } else if (ambient) {
@@ -122,7 +134,7 @@ public final class StripRenderer {
             }
         }
         double mix = hadSound ? Math.max(0, 1 - (nowMs-lastSoundMs) / 500.0) : 0;
-        if (waves) mix = wave.mix();
+        if (waves) mix = multi ? multiple.mix() : wave.mix();
         int over = 0;
         if (ambient) {
             mix = field.mix();
@@ -138,7 +150,10 @@ public final class StripRenderer {
             double position = ambient ? field.position[i]
                     : mode == FREQUENCY ? gradientPosition(i, n, direction, inverted) : level;
             double brightness;
-            if (waves) {
+            if (multi) {
+                position = i/(double)Math.max(1,n-1);
+                brightness = multiple.light(i);
+            } else if (waves) {
                 position = wave.position(i);
                 brightness = wave.light(i);
             } else if (ambient) {
@@ -160,7 +175,7 @@ public final class StripRenderer {
             for (int c = 0; c < 3; c++) {
                 int shift = 16 - c * 8;
                 int a = (live >> shift) & 255, b = (idle >> shift) & 255;
-                rgb[i*3+c] = (byte) Math.round(b + (a-b)*mix);
+                rgb[i*3+c] = (byte) Math.round(multi ? Math.min(255, a + b*(1-mix)) : b + (a-b)*mix);
             }
         }
         int bpm = beat == null ? 0 : beat.bpm(nowMs);
