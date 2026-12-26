@@ -35,12 +35,23 @@ public class SettingsFxmlTest {
                 picker.getSelectionModel().select(3);
                 assertEquals(3, CoreConfig.harmonicPalette);
                 WindowProperty.paletteIndex.set(-1);
+                ComboBox<?> mood = (ComboBox<?>) settings.centerPane.lookup("#mood");
+                mood.getSelectionModel().select(4);
+                assertEquals(4, CoreConfig.moodScheme);
+                assertEquals(0, picker.getSelectionModel().getSelectedIndex());
+                picker.getSelectionModel().select(5);
+                assertEquals(5, CoreConfig.moodFallback);
+                assertEquals(3, CoreConfig.harmonicPalette);
+                assertTrue(settings.centerPane.lookup("#rotation").isDisabled());
+                mood.getSelectionModel().select(0);
+                assertEquals(3, picker.getSelectionModel().getSelectedIndex());
                 return null;
             });
             Platform.runLater(task);
             task.get(20, TimeUnit.SECONDS);
         } finally {
             CoreConfig.harmonicPalette = original;
+            CoreConfig.moodScheme = CoreConfig.moodFallback = 0;
             Platform.exit();
         }
     }

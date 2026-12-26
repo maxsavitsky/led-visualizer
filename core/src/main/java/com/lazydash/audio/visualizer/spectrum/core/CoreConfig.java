@@ -23,6 +23,8 @@ public class CoreConfig {
     public static volatile int barsColorMode = 0;
     public static volatile int gradientDirection = 0;
     public static volatile boolean gradientInverted = false;
+    public static volatile int moodScheme = 0;
+    public static volatile int moodFallback = 0;
     public static volatile String paletteRotation = "";
     public static volatile String customPalettes = "";
     public static volatile int harmonicPalette = 0;

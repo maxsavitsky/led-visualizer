@@ -5,6 +5,8 @@ import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
 import com.lazydash.audio.visualizer.spectrum.system.config.WindowProperty;
 import com.maxsavitsky.visualizer.datasender.LedDataSenderService;
 import com.lazydash.audio.visualizer.spectrum.core.strip.StripFrame;
+import com.lazydash.audio.visualizer.spectrum.core.strip.MoodPalette;
+import java.util.concurrent.TimeUnit;
 import javafx.geometry.HPos;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
@@ -57,6 +59,8 @@ public class SpectralView extends GridPane {
 
     public void updateState(List<FrequencyBar> frequencyBarList) {
         frame = sender.preview();
+        WindowProperty.moodColors.set(MoodPalette.detected(CoreConfig.moodScheme,
+                TimeUnit.NANOSECONDS.toMillis(System.nanoTime())));
         WindowProperty.paletteIndex.set(frame == null ? -1 : frame.paletteIndex());
         preview.draw(frame, getScene().getHeight());
         this.setHgap(CoreConfig.barGap);

@@ -121,3 +121,22 @@ resumes at the first included palette. Disabling rotation restores manual select
 Opening a palette draft overrides rotation. Closing the editor restarts the timer.
 Selecting all includes new palettes. Deleting a palette that leaves fewer than two
 selected disables rotation. Settings are shared by both modes.
+
+## Mood palettes
+
+In **Spectral color**, choose **Harmonic Spectrum** or **Frequency Gradient**.
+Set **Mood palette** to Monochromatic, Analogous, Complementary or Triadic.
+The existing Python recognizer supplies an RGB color approximately every five
+seconds. Monochromatic uses a shade and a tint of that color. Analogous adds
+hues 30° to either side. Complementary adds the opposite hue. Triadic adds hues
+120° apart. The Python palette sample shows the target. The LED preview shows
+the actual two-second fade at the current audio level.
+
+Choose a built-in or custom **Fallback palette** (default Arctic). It takes
+effect before the first result, on recognizer exit, or after 15 seconds without
+updates. Rotation is suspended while a mood scheme is selected. Choose **Off**
+to restore the normal palette and rotation settings. The legacy Music mood mode
+keeps its existing color mapping and color map window setting.
+
+Use the existing Windows Python environment and launch from the project root
+so the recognizer can find color_your_music_mood/main.py and its model files.
