@@ -287,4 +287,6 @@ compression. Compression changes the displayed peaks without lowering the meter.
 
 Select Fusion under Spectral color and open Edit Fusion layers. The first enabled layer with nonzero intensity sets the base. Lower rows blend over the current result in order. Advanced blending exposes Normal, Add, Screen, Multiply and Lighten. Multiply can darken a quiet signal to black. Reduce its intensity to preserve more of the base.
 
-Shared layers follow the main palette, including rotation. A named palette stays fixed. Tune each effect in its own mode. Fusion uses one beat detector with the common beat sensitivity. Changes preview live, OK keeps the mix and Cancel restores it. The Effect chart shows the final RGB output.
+Shared layers follow the main palette, including rotation. A named palette stays fixed. Open Settings on a row to edit its effect independently. Fusion uses one beat detector with the common beat sensitivity. Changes preview live, OK keeps the mix and Cancel restores it. The Effect chart shows the final RGB output.
+
+Add or duplicate layers up to 12, including repeated effects. New layers copy the current standalone parameters. Duplicate copies the selected layer. Reset parameters restores defaults, while Copy from standalone mode imports the latest settings. Neither changes the palette or opacity. Solo lasts only while editing. For waves and ambient effects, the meter shows the share of LEDs above 100% before compression, before layer intensity and blending.

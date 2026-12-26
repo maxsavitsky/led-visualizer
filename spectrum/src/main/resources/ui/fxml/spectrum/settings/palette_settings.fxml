@@ -104,7 +104,7 @@
         <ComboBox fx:id="mood" prefWidth="220" GridPane.columnIndex="1" GridPane.rowIndex="6"/>
         <Label fx:id="moodStatus" GridPane.rowIndex="7"/>
         <Canvas fx:id="moodSample" width="220" height="14" GridPane.rowIndex="7" GridPane.columnIndex="1"/>
-        <Label text="Smoothing radius" GridPane.rowIndex="4"/>
+        <Label fx:id="radiusLabel" text="Smoothing radius" GridPane.rowIndex="4"/>
         <Slider fx:id="radius" min="0" max="12" majorTickUnit="1" minorTickCount="0" snapToTicks="true"
                 blockIncrement="1" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
         <Label fx:id="radiusText" GridPane.rowIndex="4" GridPane.columnIndex="2"/>

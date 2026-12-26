@@ -1,6 +1,7 @@
 package com.lazydash.audio.visualizer.spectrum.core.strip;
 
 import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
+import static com.lazydash.audio.visualizer.spectrum.core.strip.LayerOptions.Key.*;
 import static com.lazydash.audio.visualizer.spectrum.core.strip.WaveType.*;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -8,6 +9,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /** Each onset keeps its own trajectory, even when the tempo or the origin changes. */
 final class MultipleWaves {
+    LayerOptions options;
     private static final int[] STRIDES = {1, 2, 3, 4, 8};
     private static final double[] BEATS = {.5, 1, 2, 4, 8};
     private final ArrayList<Front> fronts = new ArrayList<>();
@@ -38,7 +40,7 @@ final class MultipleWaves {
         return palette.color(style.color == WaveStyle.FIXED ? style.fixed/100.0 : position,brightness);
     }
 
-    private static final class Front {
+    private final class Front {
         final long start;
         final double[] distances;
         final double duration, life, attenuation;
@@ -48,17 +50,17 @@ final class MultipleWaves {
             start = beat.time;
             hit = new WaveStyle.Hit(beat.strength,ordinal);
             attenuation = 1;
-            life = Math.max(100, Math.min(10000, CoreConfig.waveLifeMs));
-            duration = CoreConfig.waveSpeed == 1
-                    ? beat.period * BEATS[Math.max(0, Math.min(4, CoreConfig.waveSync))]
-                    : Math.max(200, Math.min(10000, CoreConfig.waveTravelMs));
+            life = Math.max(100, Math.min(10000, (options == null ? CoreConfig.waveLifeMs : options.get(LIFE))));
+            duration = (options == null ? CoreConfig.waveSpeed : options.get(SPEED)) == 1
+                    ? beat.period * BEATS[Math.max(0, Math.min(4, (options == null ? CoreConfig.waveSync : options.get(SYNC))))]
+                    : Math.max(200, Math.min(10000, (options == null ? CoreConfig.waveTravelMs : options.get(TRAVEL))));
             if (type == PULSE) {
                 distances = null;
                 return;
             }
             distances = new double[n];
-            BeatWave.calculateDistances(distances, n, CoreConfig.multiDirection,
-                    CoreConfig.multiX, CoreConfig.multiY, ThreadLocalRandom.current().nextDouble());
+            BeatWave.calculateDistances(distances, n, (options == null ? CoreConfig.multiDirection : options.get(DIRECTION)),
+                    (options == null ? CoreConfig.multiX : options.get(X)), (options == null ? CoreConfig.multiY : options.get(Y)), ThreadLocalRandom.current().nextDouble());
         }
 
         // Echoes share the first front’s origin, including a randomly selected one.
@@ -76,8 +78,8 @@ final class MultipleWaves {
         Front first = new Front(beat,n,type,ordinal++);
         fronts.add(first);
         if (type == RIPPLE) {
-            int echoes = Math.max(2,Math.min(8,CoreConfig.rippleCount));
-            int interval = Math.max(50,Math.min(500,CoreConfig.rippleIntervalMs));
+            int echoes = Math.max(2,Math.min(8,(options == null ? CoreConfig.rippleCount : options.get(COUNT))));
+            int interval = Math.max(50,Math.min(500,(options == null ? CoreConfig.rippleIntervalMs : options.get(INTERVAL))));
             for (int i=1;i<echoes;i++) fronts.add(new Front(first,i,interval));
         }
     }
@@ -98,7 +100,7 @@ final class MultipleWaves {
             fronts.clear();
             count = n;
         }
-        int every = STRIDES[Math.max(0, Math.min(4, CoreConfig.waveStride))];
+        int every = STRIDES[Math.max(0, Math.min(4, (options == null ? CoreConfig.waveStride : options.get(STRIDE))))];
         if (stride != every || beat == null || seen != null && now-seen.time > 2400) next = 0;
         stride = every;
         if (beat != null && beat != seen && now-beat.time <= 150) {
@@ -109,10 +111,10 @@ final class MultipleWaves {
         if (colored) channels.clear();
         else Arrays.fill(levels, 0);
         mix = 0;
-        double width = Math.max(1, Math.min(100, CoreConfig.waveWidth))/100.0;
+        double width = Math.max(1, Math.min(100, (options == null ? CoreConfig.waveWidth : options.get(WIDTH))))/100.0;
         // Full width at half maximum of a Gaussian. Decay extends only its trailing side.
         double leading = Math.hypot(width / (2*Math.sqrt(Math.log(2))), radius/(double)Math.max(1,n));
-        double trailing = leading * (1 + CoreConfig.multiDecay/50.0);
+        double trailing = leading * (1 + (options == null ? CoreConfig.multiDecay : options.get(DECAY))/50.0);
         double pulse = 0;
         for (int j=fronts.size()-1;j>=0;j--) {
             Front front = fronts.get(j);
@@ -131,8 +133,8 @@ final class MultipleWaves {
                 double attack = Math.min(65, front.life*.25);
                 double t = Math.max(0,age-attack)/(front.life-attack);
                 double envelope = age < attack ? .25+.75*Math.sin(.5*Math.PI*age/attack)
-                        : Math.pow(1-t, 3.5-.025*CoreConfig.multiDecay);
-                double level = power * CoreConfig.multiStrength/100.0 * envelope;
+                        : Math.pow(1-t, 3.5-.025*(options == null ? CoreConfig.multiDecay : options.get(DECAY)));
+                double level = power * (options == null ? CoreConfig.multiStrength : options.get(POWER))/100.0 * envelope;
                 if (colored) channels.add(0,style.blend,rgb,level);
                 else pulse = WaveMix.blend(style.blend,pulse,level);
                 mix = Math.max(mix,fade);
@@ -140,10 +142,10 @@ final class MultipleWaves {
             }
             double outside = Math.max(0,progress-1)/trailing;
             mix = Math.max(mix,fade*Math.exp(-outside*outside));
-            double amplitude = power * CoreConfig.multiStrength/100.0 * fade;
+            double amplitude = power * (options == null ? CoreConfig.multiStrength : options.get(POWER))/100.0 * fade;
             double flash = 0, spread = 1;
             if (type == SHOCKWAVE) {
-                flash = amplitude * CoreConfig.shockFlash/100.0 * Math.exp(-age/65);
+                flash = amplitude * (options == null ? CoreConfig.shockFlash : options.get(FLASH))/100.0 * Math.exp(-age/65);
                 amplitude *= .8*Math.exp(-1.65*progress);
                 spread += 2*progress;
             }

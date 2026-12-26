@@ -1,10 +1,12 @@
 package com.lazydash.audio.visualizer.spectrum.core.strip;
 
 import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
+import static com.lazydash.audio.visualizer.spectrum.core.strip.LayerOptions.Key.*;
 import java.util.concurrent.ThreadLocalRandom;
 
 /** A measured onset launches a single front. Never synthesize missing beats. */
 final class BeatWave {
+    LayerOptions options;
     private static final StripLayout ROOM = new StripLayout(133,83,true);
     private final double[] distances = new double[CoreConfig.MAX_LED_COUNT];
     private int direction = -1, x, y, count;
@@ -17,25 +19,25 @@ final class BeatWave {
     private double randomOrigin, phase, amplitude, width, frontWidth;
 
     void update(BeatDetector.Beat beat, long now, int n) {
-        int d = CoreConfig.beatDirection;
+        int d = (options == null ? CoreConfig.beatDirection : options.get(DIRECTION));
         if (beat != last) {
             randomOrigin = ThreadLocalRandom.current().nextDouble();
             if (d == 4) direction = -1;
             if (beat != null) hit = new WaveStyle.Hit(beat.strength,ordinal++);
             last = beat;
         }
-        if (direction != d || x != CoreConfig.beatX || y != CoreConfig.beatY || count != n) {
+        if (direction != d || x != (options == null ? CoreConfig.beatX : options.get(X)) || y != (options == null ? CoreConfig.beatY : options.get(Y)) || count != n) {
             direction = d;
-            x = CoreConfig.beatX;
-            y = CoreConfig.beatY;
+            x = (options == null ? CoreConfig.beatX : options.get(X));
+            y = (options == null ? CoreConfig.beatY : options.get(Y));
             count = n;
             calculateDistances(distances, count, direction, x, y, randomOrigin);
         }
         phase = beat == null ? 2 : Math.max(0,now-beat.time)/beat.period;
-        double smoothing = Math.max(0, Math.min(12, CoreConfig.harmonicRadius))/(double)Math.max(1,n);
+        double smoothing = Math.max(0, Math.min(12, (options == null ? CoreConfig.harmonicRadius : options.get(RADIUS))))/(double)Math.max(1,n);
         frontWidth = .032 + smoothing;
-        width = .035 + .002*CoreConfig.beatDecay + smoothing;
-        amplitude = phase >= 1 ? 0 : style.intensity(beat.strength) * CoreConfig.beatStrength/100.0;
+        width = .035 + .002*(options == null ? CoreConfig.beatDecay : options.get(DECAY)) + smoothing;
+        amplitude = phase >= 1 ? 0 : style.intensity(beat.strength) * (options == null ? CoreConfig.beatStrength : options.get(POWER))/100.0;
     }
 
     static void calculateDistances(double[] distances, int count, int direction, int x, int y, double randomOrigin) {

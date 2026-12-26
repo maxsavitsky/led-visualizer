@@ -8,7 +8,8 @@ import static com.lazydash.audio.visualizer.spectrum.core.strip.FusionSettings.*
 
 /** Each effect owns its animation history. Reordering layers never resets that history. */
 final class FusionRenderer {
-    private final StripRenderer[] renderers = new StripRenderer[StripRenderer.BEAT_WAVES+1];
+    private final StripRenderer[] renderers = new StripRenderer[LIMIT];
+    private final int[] modes = new int[LIMIT];
     private final PaletteRotation fixed = new PaletteRotation();
     private FusionSettings settings;
     private String previous;
@@ -36,16 +37,25 @@ final class FusionRenderer {
         byte[] rgb = new byte[CoreConfig.MAX_LED_COUNT*3];
         boolean first = true, silent = true;
         int bpm = beat == null ? 0 : beat.bpm(now);
+        int soloId = solo;
+        int present = 0;
         for (Layer layer : settings.layers) {
+            present |= 1<<layer.id;
+            int slot = layer.id;
             int id = layer.mode;
-            if (!layer.enabled) {
-                renderers[id] = null;
+            if (!layer.enabled && soloId!=slot) {
+                meters.set(slot,0);
+                renderers[slot] = null;
                 continue;
             }
-            if (renderers[id] == null) renderers[id] = new StripRenderer();
+            if (renderers[slot] == null || modes[slot]!=id) {
+                renderers[slot] = new StripRenderer();
+                modes[slot] = id;
+            }
             if (layer.palette != SHARED) fixed.fixed(book.get(layer.palette));
-            StripFrame frame = renderers[id].renderLayer(bars,beat,now,id,layer.palette == SHARED ? shared : fixed);
-            if (frame == null || layer.intensity == 0) continue;
+            StripFrame frame = renderers[slot].renderLayer(bars,beat,now,id,layer.palette == SHARED ? shared : fixed,layer.options);
+            meters.set(slot,frame == null ? 0 : frame.overLimitTenths(id));
+            if (frame == null || layer.intensity == 0 || soloId>=0 && soloId!=slot) continue;
             silent &= frame.silent();
             int blend = first ? NORMAL : layer.blend;
             first = false;
@@ -57,6 +67,7 @@ final class FusionRenderer {
                 }
             }
         }
+        for (int i=0;i<LIMIT;i++) if ((present & (1<<i))==0) renderers[i]=null;
         return new StripFrame(rgb,null,silent,shared.target(),shared.revision(),StripRenderer.FUSION,0,
                 bpm,bpm==0 ? 0 : (int)Math.round(100*beat.confidence));
     }
