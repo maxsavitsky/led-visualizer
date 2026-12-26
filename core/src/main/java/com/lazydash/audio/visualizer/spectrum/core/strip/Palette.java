@@ -32,6 +32,8 @@ public enum Palette {
         return name().replaceAll("([a-z])([A-Z])", "$1 $2");
     }
 
+    public ColorGradient gradient() { return gradient; }
+
     public int color(double position, double brightness) {
         return gradient.color(position, brightness);
     }
