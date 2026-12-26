@@ -14,6 +14,8 @@ public final class StripRenderer {
     public static final int CINEMATIC = 5;
     public static final int FLUID = 6;
     public static final int BEAT_WAVES = 7;
+    public static final int FUSION = 8;
+    private FusionRenderer fusion;
     private final BeatWave wave = new BeatWave();
     private final MultipleWaves multiple = new MultipleWaves();
     private int previousWaveType;
@@ -21,7 +23,7 @@ public final class StripRenderer {
     private WaveStyle style = WaveStyle.DEFAULT;
     private BeatDetector.Beat lastBeat;
     public static boolean ambient(int mode) { return mode >= AURORA && mode <= FLUID; }
-    public static boolean rgbMode(int mode) { return mode == HARMONIC || mode == FREQUENCY || ambient(mode) || mode == BEAT_WAVES; }
+    public static boolean rgbMode(int mode) { return mode == HARMONIC || mode == FREQUENCY || ambient(mode) || mode == BEAT_WAVES || mode == FUSION; }
 
     public static final int LINEAR = 0, FROM_CENTER = 1, TO_CENTER = 2;
 
@@ -58,11 +60,26 @@ public final class StripRenderer {
     }
 
     public StripFrame render(List<FrequencyBar> bars, BeatDetector.Beat beat, long nowMs) {
+        int mode = CoreConfig.barsColorMode;
+        if (mode == FUSION) {
+            if (fusion == null) {
+                fusion = new FusionRenderer();
+                lastMode = -1;
+                previousWaveType = -1;
+            }
+            colors.update(nowMs);
+            return fusion.render(bars,beat,nowMs,colors);
+        }
+        fusion = null;
+        return renderLayer(bars,beat,nowMs,mode,null);
+    }
+
+    StripFrame renderLayer(List<FrequencyBar> bars, BeatDetector.Beat beat, long nowMs,
+                           int mode, PaletteRotation shared) {
         if (bars != lastInput) {
             lastAudioMs = nowMs;
             lastInput = bars;
         }
-        int mode = CoreConfig.barsColorMode;
         int type = mode == BEAT_WAVES ? CoreConfig.waveType : 0;
         boolean multi = type >= 1 && type <= WaveType.RIPPLE;
         if (type != previousWaveType) {
@@ -84,7 +101,8 @@ public final class StripRenderer {
         int n = Math.min(CoreConfig.ledCount, MAX_LED_COUNT);
         int bins = Math.min(n, bars.size());
         int radius = Math.max(0, Math.min(12, CoreConfig.harmonicRadius));
-        colors.update(nowMs);
+        PaletteRotation colors = shared == null ? this.colors : shared;
+        if (shared == null) colors.update(nowMs);
         int direction = CoreConfig.gradientDirection;
         boolean inverted = CoreConfig.gradientInverted;
         int silence = CoreConfig.harmonicSilence;

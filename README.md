@@ -282,3 +282,9 @@ At 0% even weak beats launch at full configured strength. At 100% the original
 hit strength applies. Gain defaults to 100%, threshold to 60%, and compression
 strength to 0%. The meter shows the fraction above 100% after gain and before
 compression. Compression changes the displayed peaks without lowering the meter.
+
+### Fusion
+
+Select Fusion under Spectral color and open Edit Fusion layers. The first enabled layer with nonzero intensity sets the base. Lower rows blend over the current result in order. Advanced blending exposes Normal, Add, Screen, Multiply and Lighten. Multiply can darken a quiet signal to black. Reduce its intensity to preserve more of the base.
+
+Shared layers follow the main palette, including rotation. A named palette stays fixed. Tune each effect in its own mode. Fusion uses one beat detector with the common beat sensitivity. Changes preview live, OK keeps the mix and Cancel restores it. The Effect chart shows the final RGB output.

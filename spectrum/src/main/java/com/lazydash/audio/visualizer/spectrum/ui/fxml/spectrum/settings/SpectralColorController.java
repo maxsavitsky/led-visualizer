@@ -22,6 +22,12 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.paint.Color;
 
 public class SpectralColorController {
+    public Button fusion;
+
+    public void editFusion() {
+        FusionDialog.show(fusion.getScene().getWindow());
+    }
+
     public ComboBox<String> barsColor, chart, preview, silence, direction;
     public ComboBox<String> palette, mood;
     public Label paletteLabel, moodStatus;
@@ -157,7 +163,7 @@ public class SpectralColorController {
         beatSensitivity.setValue(multi ? CoreConfig.multiSensitivity : CoreConfig.beatSensitivity);
         beatStrength.setValue(multi ? CoreConfig.multiStrength : CoreConfig.beatStrength);
         beatDecay.setValue(multi ? CoreConfig.multiDecay : CoreConfig.beatDecay);
-        rhythm.setVisible(StripRenderer.rgbMode(mode));
+        rhythm.setVisible(StripRenderer.rgbMode(mode) && mode != StripRenderer.FUSION);
         beatLabel.setText(waves ? "Wave direction" : "Beat reaction");
         beatReaction.setVisible(!waves);
         beatDirection.setVisible(waves && !pulse);
@@ -310,7 +316,8 @@ public class SpectralColorController {
     }
 
     public void initialize() {
-        barsColor.getItems().addAll("Bars' height", "Music mood", "Harmonic Spectrum", "Frequency Gradient", "Aurora", "Cinematic", "Fluid", "Beat Waves");
+        barsColor.getItems().addAll("Bars' height", "Music mood", "Harmonic Spectrum", "Frequency Gradient", "Aurora", "Cinematic", "Fluid", "Beat Waves", "Fusion");
+        fusion.managedProperty().bind(fusion.visibleProperty());
         direction.getItems().addAll("Start to end", "Center to edges", "Edges to center");
         direction.getSelectionModel().select(valid(direction, CoreConfig.gradientDirection));
         invert.setSelected(CoreConfig.gradientInverted);
@@ -475,6 +482,7 @@ public class SpectralColorController {
         boolean frequency = CoreConfig.barsColorMode == StripRenderer.FREQUENCY;
         gradient.setVisible(frequency);
         harmonic.setVisible(StripRenderer.rgbMode(CoreConfig.barsColorMode));
+        fusion.setVisible(CoreConfig.barsColorMode == StripRenderer.FUSION);
         radiusText.setText(CoreConfig.harmonicRadius + " LEDs");
         drawPalette();
     }
