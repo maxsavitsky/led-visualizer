@@ -55,16 +55,18 @@ final class AmbientField {
         }
         boolean active = Math.max(bass.peak, Math.max(mids.peak, highs.peak)) > .02;
         mix = active ? Math.min(1, mix + dt/.18) : Math.max(0, mix - elapsed/.5);
-        bass.step(dt, .065, .42);
-        mids.step(dt, .12, .55);
-        highs.step(dt, .045, .28);
+        boolean slow = mode == StripRenderer.CINEMATIC;
+        bass.step(dt, slow ? .25 : .065, slow ? .95 : .42);
+        mids.step(dt, slow ? .35 : .12, slow ? 1.1 : .55);
+        highs.step(dt, slow ? .18 : .045, slow ? .75 : .28);
         if (mix == 0) return active;
 
         double b = Math.sqrt(bass.envelope), m = Math.sqrt(mids.envelope), h = Math.sqrt(highs.envelope);
         phase += dt * (.55 + .85*b + .42*m + .18*h);
         for (int i = 0; i < n; i++) {
             double x = i / (double) Math.max(1, n-1);
-            aurora(i, x, b, m, h);
+            if (slow) cinematic(i, x, b, m, h);
+            else aurora(i, x, b, m, h);
         }
         for (int i = 0; i < n; i++) {
             double p = 0, l = 0;
@@ -79,6 +81,14 @@ final class AmbientField {
             light[i] = l/weights;
         }
         return active;
+    }
+
+    private void cinematic(int i, double x, double b, double m, double h) {
+        double key = (x - .42 - .26*Math.sin(.24*phase)) / (.16 + .14*b);
+        double rim = (x - .68 - .19*Math.cos(.32*phase)) / (.09 + .08*m);
+        double pool = Math.exp(-key*key), edge = Math.exp(-rim*rim);
+        hue[i] = .08 + .52*pool + .22*m + .18*edge;
+        intensity[i] = (.72*b + .48*m)*pool + (.56*h + .18*m)*edge + .035*(b+m+h);
     }
 
     private void aurora(int i, double x, double b, double m, double h) {

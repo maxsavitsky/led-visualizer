@@ -11,7 +11,8 @@ public final class StripRenderer {
     public static final int HARMONIC = 2;
     public static final int FREQUENCY = 3;
     public static final int AURORA = 4;
-    public static boolean ambient(int mode) { return mode >= AURORA && mode <= AURORA; }
+    public static final int CINEMATIC = 5;
+    public static boolean ambient(int mode) { return mode >= AURORA && mode <= CINEMATIC; }
     public static boolean rgbMode(int mode) { return mode == HARMONIC || mode == FREQUENCY || ambient(mode); }
 
     public static final int LINEAR = 0, FROM_CENTER = 1, TO_CENTER = 2;
