@@ -93,3 +93,14 @@ frequency bins control brightness. The palette follows their position along the 
 Choose Start to end, Center to edges or Edges to center. Invert palette reverses
 the colors while keeping bass and treble at their original positions.
 The 17 built-in palettes, smoothing and silence settings are shared with Harmonic Spectrum.
+
+## Palette editor
+
+Choose Harmonic Spectrum or Frequency Gradient in Spectral color. Use New palette
+to start with one color, Copy to make a variation, or Edit to rename and change a
+saved palette. Click a marker to select it and drag to reposition. Use Custom Color
+in the picker for RGB or HSB (HSV), or enter six HEX digits. Add inserts a sampled
+color into the largest gap. Reverse mirrors all stops. Space evenly redistributes
+them. The live strip previews the draft. Cancel restores the original palette.
+OK keeps the changes, and normal application shutdown saves application.properties.
+Deleting the selected custom palette returns to Arctic.

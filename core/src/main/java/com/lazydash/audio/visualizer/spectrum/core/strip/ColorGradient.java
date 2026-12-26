@@ -17,6 +17,10 @@ public final class ColorGradient {
         }
     }
 
+    public int size() { return stops.length; }
+    public int rgb(int i) { return stops[i]; }
+    public double position(int i) { return positions[i]; }
+
     public int color(double position, double brightness) {
         int i = 0;
         while (i + 1 < stops.length && positions[i + 1] <= position) i++;

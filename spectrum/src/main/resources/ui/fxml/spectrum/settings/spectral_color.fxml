@@ -16,6 +16,12 @@
         <Label text="Palette" prefWidth="162"/>
         <ComboBox fx:id="palette" prefWidth="220" GridPane.columnIndex="1"/>
         <Canvas fx:id="swatch" width="220" height="14" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+        <HBox spacing="6" GridPane.rowIndex="4" GridPane.columnSpan="3">
+            <Button text="New palette" onAction="#create"/>
+            <Button text="Copy" onAction="#copy"/>
+            <Button fx:id="editPalette" text="Edit" onAction="#edit"/>
+            <Button fx:id="deletePalette" text="Delete" onAction="#delete"/>
+        </HBox>
         <Label text="Smoothing radius" GridPane.rowIndex="2"/>
         <Slider fx:id="radius" min="0" max="12" majorTickUnit="1" minorTickCount="0" snapToTicks="true"
                 blockIncrement="1" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
