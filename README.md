@@ -1,4 +1,7 @@
 # Visualizer
+
+[Руководство на русском языке](docs/README.md) · [Примеры эффектов](docs/examples/README.md)
+
 Visualizer is a real time application that takes the input sound from the pc and processed it through an FFT in order to display a spectrum representation of the sound.
 
 ## Requirements
@@ -186,8 +189,8 @@ smoothing radius and silence settings. The three audio bands are below 250 Hz,
 
 Under Spectral color, choose Spectrum for FFT levels or Effect for the final LED
 colors and heights (HSV value, the largest RGB channel). Effect shows one bar
-per LED and hides frequency labels. Aurora, Cinematic and Fluid default to Effect.
-The other modes default to Spectrum. Each mode remembers its own choice.
+per LED and hides frequency labels. Aurora, Cinematic, Fluid, Beat Waves, Fusion and Auto DJ default to Effect.
+The other modes default to Spectrum. All Fusion presets share the Fusion chart setting.
 This setting only affects the chart. The LED preview and transmitted frames are unchanged.
 
 ### Ambient brightness
