@@ -18,6 +18,10 @@ public final class StripRenderer {
     public static final int FUSION = 8;
     private LayerOptions previousOptions;
     public static final int AUTO = 9;
+    public static final int AUDIO_FIRE=10, STARFIELD=11, LIQUID_PLASMA=12, BASS_TUNNEL=13,
+            SPECTRAL_COMETS=14, MUSIC_GRADIENT=15, STROBE=16;
+    public static boolean effect(int mode) { return mode>=AUDIO_FIRE && mode<=STROBE; }
+    private MusicEffects effects;
     private AutoPlayer player;
     private FusionRenderer fusion;
     private final BeatWave wave = new BeatWave();
@@ -92,7 +96,7 @@ public final class StripRenderer {
         wave.options = multiple.options = options;
         if (options!=null && options!=previousOptions) {
             if (mode==BEAT_WAVES) style=options.style();
-            else if (ambient(mode)) clip=options.clip();
+            else if (ambient(mode) || effect(mode)) clip=options.clip();
             previousOptions=options;
         }
         if (bars != lastInput) {
@@ -111,7 +115,8 @@ public final class StripRenderer {
             field.reset();
             lastMode = mode;
         }
-        if (!rgbMode(mode)) {
+        boolean special=effect(mode) && options!=null;
+        if (!special && !rgbMode(mode)) {
             colors.reset();
             previous = StripFrame.spectrum(bars, mode, previous);
             return previous;
@@ -128,7 +133,7 @@ public final class StripRenderer {
         boolean fresh = bins > 0 && nowMs - lastAudioMs <= 150;
         boolean ambient = ambient(mode);
         boolean waves = mode == BEAT_WAVES;
-        int reaction = waves ? 0 : (options == null ? CoreConfig.beatReaction(mode) : options.get(REACTION));
+        int reaction = waves || special ? 0 : (options == null ? CoreConfig.beatReaction(mode) : options.get(REACTION));
         double pulse = 0;
         if (beat != null && reaction != 0) {
             double age = Math.max(0, nowMs-beat.time)/beat.period;
@@ -181,7 +186,13 @@ public final class StripRenderer {
                 energy[i] = Math.sqrt(sum / weights);
             }
         }
+        if (special) {
+            if (effects==null) effects=new MusicEffects();
+            if (!active) java.util.Arrays.fill(energy,0);
+            active=effects.update(mode,options,energy,bars,n,nowMs,beat);
+        }
         double mix = hadSound ? Math.max(0, 1 - (nowMs-lastSoundMs) / 500.0) : 0;
+        if (special && active) mix=1;
         if (waves) mix = multi ? multiple.mix() : wave.mix();
         int over = 0;
         if (ambient) {
@@ -198,7 +209,12 @@ public final class StripRenderer {
             double position = ambient ? field.position[i]
                     : mode == FREQUENCY ? gradientPosition(i, n, direction, inverted) : level;
             double brightness;
-            if (multi) {
+            if (special) {
+                position=effects.position[i];
+                double value=clip.amplify(effects.light[i]);
+                if (value>1) over++;
+                brightness=clip.compress(value);
+            } else if (multi) {
                 position = i/(double)Math.max(1,n-1);
                 brightness = multiple.light(i);
             } else if (waves) {

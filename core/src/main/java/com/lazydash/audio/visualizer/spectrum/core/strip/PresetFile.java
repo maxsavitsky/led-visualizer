@@ -15,6 +15,12 @@ public final class PresetFile {
     private final JsonObject data;
 
     private PresetFile(JsonObject data) { this.data=data; }
+    boolean hasStrobe() {
+        for (var layer:data.getAsJsonArray("layers"))
+            if (layer.getAsJsonObject().get("mode").getAsInt()==StripRenderer.STROBE) return true;
+        return false;
+    }
+
     public String name() { return data.get("name").getAsString(); }
     public byte[] encode() { return data.toString().getBytes(UTF_8); }
     public String fileName() { return "fusion-"+name().replaceAll("[^\\p{L}\\p{N} _.-]","_")+".json"; }
@@ -174,7 +180,9 @@ public final class PresetFile {
             int id=number(o,"id",0,LIMIT-1);
             require((seen & (1<<id))==0);
             seen|=1<<id;
-            Layer l=new Layer(id,number(o,"mode",2,7),o.get("enabled").getAsBoolean(),
+            int mode=number(o,"mode",2,StripRenderer.STROBE);
+            require(validMode(mode));
+            Layer l=new Layer(id,mode,o.get("enabled").getAsBoolean(),
                     number(o,"intensity",0,100),number(o,"blend",0,INVERSE_MASK));
             l.target=number(o,"target",STACK,LIMIT-1);
             l.minimum=number(o,"minimum",0,100);

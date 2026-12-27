@@ -8,13 +8,14 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 /** UI-thread library. The audio thread only sees the existing Fusion snapshot. */
 public final class PresetBook {
     private final List<PresetFile> files=new ArrayList<>(PresetCollection.create());
-    private final int builtIns=files.size();
+    private final int builtIns;
     private static final List<String> RESERVED=Arrays.asList("Bars' height","Music mood","Harmonic Spectrum",
             "Frequency Gradient","Aurora","Cinematic","Fluid","Beat Waves","Fusion");
 
     public PresetBook() { this(true); }
 
     PresetBook(boolean restore) {
+        int insert=files.size();
         for (String line:CoreConfig.presetLibrary.split("\n")) {
             if (line.isEmpty()) continue;
             try {
@@ -22,6 +23,12 @@ public final class PresetBook {
                 if (available(file.name(),-1)) files.add(file);
             } catch (IOException ignored) { /* isolate damaged records */ }
         }
+        // Older libraries may already contain a user preset with an effect name.
+        for (PresetFile effect:PresetCollection.effects()) {
+            String name=unique(effect.name());
+            files.add(insert++,name.equals(effect.name()) ? effect : effect.renamed(name));
+        }
+        builtIns=insert;
         if (restore && active()<0 && !CoreConfig.activePreset.isEmpty()) select(-1);
     }
 

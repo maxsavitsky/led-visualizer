@@ -58,6 +58,15 @@ final class PresetCollection {
         return PresetFile.create(name,mix,base,base,silence);
     }
 
+    static List<PresetFile> effects() {
+        Palette[] colors={Magma,Ice,NorthernLights,Cyberpunk,Candy,Tropical,WarmWhite};
+        var result=new ArrayList<PresetFile>();
+        String[] names=modeNames();
+        for (int mode=AUDIO_FIRE;mode<=STROBE;mode++)
+            result.add(mix(names[indexOfMode(mode)],DARK,layer(mode,colors[mode-AUDIO_FIRE],100,NORMAL)));
+        return result;
+    }
+
     static List<PresetFile> create() {
         var fire=wave(MULTIPLE,Fire,100,SCREEN,2,2,8,35);
         fire.options.set(COLOR,WaveStyle.SEQUENCE);

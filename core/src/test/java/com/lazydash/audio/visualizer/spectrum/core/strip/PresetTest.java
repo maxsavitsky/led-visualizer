@@ -33,9 +33,9 @@ class PresetTest {
     @Test void builtInsRestoreOriginalAndProtectNames() throws Exception {
         String original=CoreConfig.fusionLayers;
         var book=new PresetBook();
-        assertEquals(12,book.names().length);
+        assertEquals(19,book.names().length);
         var distinct=new HashSet<String>();
-        for (int i=0;i<12;i++) {
+        for (int i=0;i<19;i++) {
             book.select(i);
             assertFalse(book.editable());
             assertThrows(IllegalStateException.class,book::delete);
@@ -47,6 +47,15 @@ class PresetTest {
         assertEquals(original,CoreConfig.fusionLayers);
         assertEquals(0,CoreConfig.harmonicSilence);
         assertEquals(0,CoreConfig.harmonicPalette);
+    }
+
+    @Test void existingNamesTakePriorityAndFlashesAreOptIn() {
+        CoreConfig.presetLibrary=new String(PresetFile.capture("Audio Fire").encode(),UTF_8);
+        var book=new PresetBook();
+        assertTrue(Arrays.asList(book.names()).contains("Audio Fire 2"));
+        book.select(Arrays.asList(book.names()).indexOf("Audio Fire"));
+        assertTrue(book.editable());
+        assertFalse(AutoSettings.current(book).selected.contains("Strobe"));
     }
 
     @Test void editCopyRenameRestartDelete() {
@@ -64,8 +73,8 @@ class PresetTest {
         var restart=new PresetBook();
         assertEquals("Копия",restart.title());
         restart.delete();
-        assertEquals(13,restart.names().length);
-        restart.select(12);
+        assertEquals(20,restart.names().length);
+        restart.select(19);
         assertEquals("Вечер",restart.title());
         assertEquals(changed,CoreConfig.fusionLayers);
         assertEquals(2,CoreConfig.harmonicSilence);

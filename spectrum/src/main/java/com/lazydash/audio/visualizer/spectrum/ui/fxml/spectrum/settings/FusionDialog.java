@@ -2,6 +2,7 @@ package com.lazydash.audio.visualizer.spectrum.ui.fxml.spectrum.settings;
 
 import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
 import com.lazydash.audio.visualizer.spectrum.core.strip.FusionSettings;
+import static com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer.*;
 import com.lazydash.audio.visualizer.spectrum.core.strip.PaletteBook;
 import com.lazydash.audio.visualizer.spectrum.core.strip.LayerOptions.Key;
 import com.lazydash.audio.visualizer.spectrum.core.strip.FusionSettings.Layer;
@@ -14,8 +15,7 @@ import javafx.scene.layout.*;
 import javafx.stage.Window;
 
 final class FusionDialog {
-    private static final String[] MODES = {"Harmonic Spectrum","Frequency Gradient","Aurora",
-            "Cinematic","Fluid","Beat Waves"};
+    private static final String[] MODES = FusionSettings.modeNames();
     private FusionSettings settings = FusionSettings.current();
     private final VBox rows = new VBox(10);
     private final CheckBox advanced = new CheckBox("Advanced blending");
@@ -85,7 +85,7 @@ final class FusionDialog {
         HBox.setHgrow(gap,Priority.ALWAYS);
         for (int i=0;i<MODES.length;i++) {
             var item = new MenuItem(MODES[i]);
-            int mode = i+2;
+            int mode = FusionSettings.modeAt(i);
             item.setOnAction(e -> {
                 settings.add(mode);
                 publishAndRebuild();
@@ -128,7 +128,7 @@ final class FusionDialog {
         var names = PaletteBook.current().names();
         for (int i=0;i<settings.layers.length;i++) {
             var layer = settings.layers[i];
-            var enabled = new CheckBox((i+1)+"   "+MODES[layer.mode-2]);
+            var enabled = new CheckBox((i+1)+"   "+MODES[FusionSettings.indexOfMode(layer.mode)]);
             enabled.setPrefWidth(200);
             enabled.setSelected(layer.enabled);
             enabled.selectedProperty().addListener((o,a,b) -> {
@@ -220,7 +220,7 @@ final class FusionDialog {
         target.getSelectionModel().select(0);
         for (int i=1;i<ids.length;i++) {
             int index=settings.indexOf(ids[i]);
-            target.getItems().add((index+1)+"   "+MODES[settings.layers[index].mode-2]);
+            target.getItems().add((index+1)+"   "+MODES[FusionSettings.indexOfMode(settings.layers[index].mode)]);
             if (ids[i]==layer.target) target.getSelectionModel().select(i);
         }
         target.setOnAction(e -> {
@@ -271,10 +271,15 @@ final class FusionDialog {
             layer.reset();
             publishAndRebuild();
         });
-        box.getChildren().add(new HBox(8,copy,reset));
+        box.getChildren().add(effect(layer.mode) ? reset : new HBox(8,copy,reset));
         for (Key key : Key.values()) {
             if (!layer.options.visible(key)) continue;
-            var label = new Label(LABELS[key.ordinal()]);
+            String name = LABELS[key.ordinal()];
+            if ((layer.mode==STROBE) && key==Key.TRAVEL) name="Minimum gap (ms)";
+            if ((layer.mode==STROBE) && key==Key.INTERVAL) name="Flash duration (ms)";
+            if ((layer.mode==STARFIELD || layer.mode==SPECTRAL_COMETS) && key==Key.WIDTH) name="Density (%)";
+            if ((layer.mode==MUSIC_GRADIENT) && key==Key.LIFE) name="Smoothing (ms)";
+            var label = new Label(name);
             label.setPrefWidth(190);
             var row = new HBox(8,label);
             row.setAlignment(Pos.CENTER_LEFT);
@@ -303,7 +308,7 @@ final class FusionDialog {
                 });
                 row.getChildren().add(choice);
             } else {
-                var slider = new Slider(key.min,key.max,current);
+                var slider = new Slider(layer.options.min(key),key.max,current);
                 slider.setPrefWidth(220);
                 slider.setBlockIncrement(1);
                 var value = new Label();
