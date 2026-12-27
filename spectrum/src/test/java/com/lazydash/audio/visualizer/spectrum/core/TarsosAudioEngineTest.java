@@ -11,6 +11,20 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 
 public class TarsosAudioEngineTest {
+    @Test(timeout = 3000)
+    public void stalledMoodReaderCannotBlockAudio() throws Exception {
+        var engine = new TarsosAudioEngine();
+        try (var mood = new PipedInputStream(4)) {
+            engine.setSplittedInputStream(mood, 4);
+            byte[] data = {1,2,3,4,5,6,7,8};
+            try (var stream = engine.getAudioInputStream(true, new ByteArrayInputStream(data))) {
+                assertArrayEquals(new byte[]{1,2,3,4}, stream.readNBytes(4));
+                assertArrayEquals(new byte[]{5,6,7,8}, stream.readNBytes(4));
+                assertEquals(4, mood.available());
+            }
+        }
+    }
+
     @Test
     public void moodStreamSurvivesAudioReconnect() throws Exception {
         var engine = new TarsosAudioEngine();

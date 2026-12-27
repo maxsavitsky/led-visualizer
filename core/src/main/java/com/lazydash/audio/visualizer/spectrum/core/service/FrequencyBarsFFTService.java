@@ -7,6 +7,8 @@ import com.lazydash.audio.visualizer.spectrum.core.audio.FFTListener;
 import com.lazydash.audio.visualizer.spectrum.core.model.BarColor;
 import com.lazydash.audio.visualizer.spectrum.core.model.FrequencyBar;
 
+import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
+import com.lazydash.audio.visualizer.spectrum.core.strip.BeatDetector;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
@@ -18,6 +20,9 @@ import java.util.function.Function;
  *  - previous bar heights that are used in bad decay calculation
  */
 public class FrequencyBarsFFTService implements FFTListener {
+    private final BeatDetector beats = new BeatDetector();
+    public BeatDetector.Beat latestBeat() { return beats.latest(); }
+
     private long oldTime = System.currentTimeMillis();
 
     // the hzBins and the amplitudes come in pairs and access to them needs to be synchronized
@@ -48,6 +53,7 @@ public class FrequencyBarsFFTService implements FFTListener {
 
     @Override
     public void frame(double[] hzBins, double[] normalizedAmplitudes) {
+        beats.frame(hzBins, normalizedAmplitudes, System.nanoTime()/1_000_000L, CoreConfig.multipleWaves() ? CoreConfig.multiSensitivity : CoreConfig.beatSensitivity);
         try {
             lock.lock();
 

@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.canvas.Canvas?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml" spacing="12"
+      fx:controller="com.lazydash.audio.visualizer.spectrum.ui.fxml.spectrum.settings.SpectralColorController">
+    <Label styleClass="title" text="Visualization"/>
+    <GridPane hgap="20" vgap="10">
+        <Label text="Visualization mode" prefWidth="162"/>
+        <ComboBox fx:id="barsColor" prefWidth="220" GridPane.columnIndex="1"/>
+        <Label text="Bar height" GridPane.rowIndex="1"/>
+        <ComboBox fx:id="chart" prefWidth="220" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+        <Label text="LED preview" GridPane.rowIndex="2"/>
+        <ComboBox fx:id="preview" prefWidth="220" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+    </GridPane>
+    <VBox fx:id="autoTools" spacing="10">
+        <HBox spacing="8">
+            <Button text="Configure Auto DJ…" onAction="#configureAuto" prefWidth="220"/>
+            <Button text="Next preset" onAction="#nextAuto"/>
+        </HBox>
+        <Label fx:id="autoStatus" wrapText="true" maxWidth="450"/>
+    </VBox>
+    <HBox fx:id="fusionTools" spacing="8">
+        <Button fx:id="fusion" text="Edit Fusion layers…" onAction="#editFusion" prefWidth="220"/>
+        <MenuButton fx:id="presetMenu" text="Presets">
+            <items>
+                <MenuItem text="Save as new preset…" onAction="#copyPreset"/>
+                <MenuItem fx:id="updatePreset" text="Save changes" onAction="#savePreset"/>
+                <MenuItem fx:id="renamePreset" text="Rename…" onAction="#renameCurrent"/>
+                <MenuItem fx:id="deletePreset" text="Delete…" onAction="#deleteCurrent"/>
+                <SeparatorMenuItem/>
+                <MenuItem text="Import JSON…" onAction="#importPreset"/>
+                <MenuItem text="Export JSON…" onAction="#exportPreset"/>
+            </items>
+        </MenuButton>
+    </HBox>
+    <CheckBox fx:id="showWindowCheckBox" text="Show color map window for Music mood"/>
+    <GridPane fx:id="waveSettings" hgap="20" vgap="8">
+        <Label text="Wave type" fx:id="waveTypeLabel" prefWidth="162" GridPane.rowIndex="0"/>
+        <ComboBox fx:id="waveType" prefWidth="220" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+        <Label text="Speed" fx:id="waveSpeedLabel" prefWidth="162" GridPane.rowIndex="1"/>
+        <ComboBox fx:id="waveSpeed" prefWidth="220" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+        <Label text="Beats per pass" fx:id="waveSyncLabel" prefWidth="162" GridPane.rowIndex="2"/>
+        <ComboBox fx:id="waveSync" prefWidth="220" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+        <Label text="Launch" fx:id="waveStrideLabel" prefWidth="162" GridPane.rowIndex="3"/>
+        <ComboBox fx:id="waveStride" prefWidth="220" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+        <Label text="Travel time" fx:id="waveTravelLabel" prefWidth="162" GridPane.rowIndex="4"/>
+        <Slider fx:id="waveTravel" prefWidth="220" min="2" max="100" blockIncrement="1" majorTickUnit="1" minorTickCount="0" snapToTicks="true" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+        <Label fx:id="waveTravelValue" GridPane.rowIndex="4" GridPane.columnIndex="2"/>
+        <Label text="Lifetime" fx:id="waveLifeLabel" prefWidth="162" GridPane.rowIndex="5"/>
+        <Slider fx:id="waveLife" prefWidth="220" min="1" max="100" blockIncrement="1" majorTickUnit="1" minorTickCount="0" snapToTicks="true" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+        <Label fx:id="waveLifeValue" GridPane.rowIndex="5" GridPane.columnIndex="2"/>
+        <Label text="Wave width" fx:id="waveWidthLabel" prefWidth="162" GridPane.rowIndex="6"/>
+        <Slider fx:id="waveWidth" prefWidth="220" min="1" max="100" blockIncrement="1" majorTickUnit="1" minorTickCount="0" snapToTicks="true" GridPane.rowIndex="6" GridPane.columnIndex="1"/>
+        <Label fx:id="waveWidthValue" GridPane.rowIndex="6" GridPane.columnIndex="2"/>
+        <Label text="Flash brightness" fx:id="shockFlashLabel" GridPane.rowIndex="7"/>
+        <Slider fx:id="shockFlash" min="0" max="100" blockIncrement="1" prefWidth="220" GridPane.rowIndex="7" GridPane.columnIndex="1"/>
+        <Label fx:id="shockFlashValue" GridPane.rowIndex="7" GridPane.columnIndex="2"/>
+        <Label text="Waves per beat" fx:id="rippleCountLabel" GridPane.rowIndex="8"/>
+        <Slider fx:id="rippleCount" min="2" max="8" blockIncrement="1" prefWidth="220" GridPane.rowIndex="8" GridPane.columnIndex="1"/>
+        <Label fx:id="rippleCountValue" GridPane.rowIndex="8" GridPane.columnIndex="2"/>
+        <Label text="Wave interval" fx:id="rippleIntervalMsLabel" GridPane.rowIndex="9"/>
+        <Slider fx:id="rippleIntervalMs" min="50" max="500" blockIncrement="1" prefWidth="220" GridPane.rowIndex="9" GridPane.columnIndex="1"/>
+        <Label fx:id="rippleIntervalMsValue" GridPane.rowIndex="9" GridPane.columnIndex="2"/>
+    </GridPane>
+    <GridPane fx:id="rhythm" hgap="20" vgap="8">
+        <Label fx:id="beatLabel" prefWidth="162"/>
+        <ComboBox fx:id="beatReaction" prefWidth="220" GridPane.columnIndex="1"/>
+        <ComboBox fx:id="beatDirection" prefWidth="220" GridPane.columnIndex="1"/>
+        <Canvas fx:id="origin" width="220" height="142" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+        <Label text="Tempo" GridPane.rowIndex="2"/>
+        <Label fx:id="tempo" GridPane.rowIndex="2" GridPane.columnIndex="1" GridPane.columnSpan="2"/>
+        <Label text="Sensitivity" GridPane.rowIndex="3"/>
+        <Slider fx:id="beatSensitivity" prefWidth="220" blockIncrement="1" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+        <Label fx:id="sensitivityText" GridPane.rowIndex="3" GridPane.columnIndex="2"/>
+        <Label text="Strength" GridPane.rowIndex="4"/>
+        <Slider fx:id="beatStrength" prefWidth="220" blockIncrement="1" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+        <Label fx:id="strengthText" GridPane.rowIndex="4" GridPane.columnIndex="2"/>
+        <Label text="Decay" GridPane.rowIndex="5"/>
+        <Slider fx:id="beatDecay" prefWidth="220" blockIncrement="1" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+        <Label fx:id="decayText" GridPane.rowIndex="5" GridPane.columnIndex="2"/>
+    </GridPane>
+    <GridPane fx:id="waveStyle" hgap="20" vgap="8">
+        <Label fx:id="blendLabel" text="Wave blending" prefWidth="162"/>
+        <ComboBox fx:id="waveBlend" prefWidth="220" GridPane.columnIndex="1"/>
+        <Label text="Wave color" GridPane.rowIndex="1"/>
+        <ComboBox fx:id="waveColor" prefWidth="220" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+        <Label fx:id="fixedLabel" text="Palette position" GridPane.rowIndex="2"/>
+        <Slider fx:id="fixedPosition" prefWidth="220" blockIncrement="1" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+        <Canvas fx:id="fixedSample" width="38" height="20" GridPane.rowIndex="2" GridPane.columnIndex="2"/>
+        <Label text="Beat to brightness" GridPane.rowIndex="3"/>
+        <Slider fx:id="waveResponse" prefWidth="220" blockIncrement="1" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+        <Label fx:id="responseValue" GridPane.rowIndex="3" GridPane.columnIndex="2"/>
+    </GridPane>
+    <GridPane fx:id="compression" hgap="20" vgap="10">
+        <Label text="Gain" GridPane.rowIndex="0" prefWidth="162"/>
+        <Slider fx:id="gain" min="0" max="200" blockIncrement="1" prefWidth="220" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+        <Label fx:id="gainValue" GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+        <Label text="Compression threshold" GridPane.rowIndex="1" prefWidth="162"/>
+        <Slider fx:id="threshold" min="10" max="95" blockIncrement="1" prefWidth="220" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+        <Label fx:id="thresholdValue" GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+        <Label text="Compression strength" GridPane.rowIndex="2" prefWidth="162"/>
+        <Slider fx:id="strength" min="0" max="100" blockIncrement="1" prefWidth="220" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+        <Label fx:id="strengthValue" GridPane.rowIndex="2" GridPane.columnIndex="2"/>
+        <Label text="Above 100% before compression" GridPane.rowIndex="3" GridPane.columnSpan="2"/>
+        <Label fx:id="overLimit" GridPane.rowIndex="3" GridPane.columnIndex="2"/>
+    </GridPane>
+    <GridPane fx:id="harmonic" hgap="20" vgap="10">
+        <Label fx:id="paletteLabel" text="Palette" prefWidth="162"/>
+        <ComboBox fx:id="palette" prefWidth="220" GridPane.columnIndex="1"/>
+        <Canvas fx:id="swatch" width="220" height="14" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+        <HBox spacing="6" GridPane.rowIndex="2" GridPane.columnSpan="3">
+            <Button text="New palette" onAction="#create"/>
+            <Button text="Copy" onAction="#copy"/>
+            <Button fx:id="editPalette" text="Edit" onAction="#edit"/>
+            <Button fx:id="deletePalette" text="Delete" onAction="#delete"/>
+            <Button fx:id="rotation" onAction="#configureRotation"/>
+        </HBox>
+        <HBox spacing="6" GridPane.rowIndex="3" GridPane.columnSpan="3">
+            <Button fx:id="importPalette" text="Import JSON…" onAction="#importFile"/>
+            <Button fx:id="exportPalette" text="Export JSON…" onAction="#exportFile"/>
+        </HBox>
+        <Label text="Mood palette" GridPane.rowIndex="6"/>
+        <ComboBox fx:id="mood" prefWidth="220" GridPane.columnIndex="1" GridPane.rowIndex="6"/>
+        <Label fx:id="moodStatus" GridPane.rowIndex="7"/>
+        <Canvas fx:id="moodSample" width="220" height="14" GridPane.rowIndex="7" GridPane.columnIndex="1"/>
+        <Label fx:id="radiusLabel" text="Smoothing radius" GridPane.rowIndex="4"/>
+        <Slider fx:id="radius" min="0" max="12" majorTickUnit="1" minorTickCount="0" snapToTicks="true"
+                blockIncrement="1" GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+        <Label fx:id="radiusText" GridPane.rowIndex="4" GridPane.columnIndex="2"/>
+        <Label text="During silence" GridPane.rowIndex="5"/>
+        <ComboBox fx:id="silence" prefWidth="220" GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+    </GridPane>
+    <GridPane fx:id="gradient" hgap="20" vgap="10">
+        <Label text="Gradient direction" prefWidth="162"/>
+        <ComboBox fx:id="direction" prefWidth="220" GridPane.columnIndex="1"/>
+        <CheckBox fx:id="invert" text="Invert palette" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+    </GridPane>
+</VBox>

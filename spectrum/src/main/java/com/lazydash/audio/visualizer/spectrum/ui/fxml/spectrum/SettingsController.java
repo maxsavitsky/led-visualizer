@@ -23,7 +23,7 @@ public class SettingsController {
         Map<String, Parent> map = new LinkedHashMap<>();
         map.put("Spectral view", loadFxml("/ui/fxml/spectrum/settings/spectral_view.fxml"));
         map.put("Bar decay", loadFxml("/ui/fxml/spectrum/settings/bar_decay.fxml"));
-        map.put("Spectral color", loadFxml("/ui/fxml/spectrum/settings/spectral_color.fxml"));
+        map.put("Spectral color", loadFxml("/ui/fxml/spectrum/settings/palette_settings.fxml"));
 
         map.keySet().forEach((title) -> {
             addTitleToSettingsFMXL(title, map.get(title));
@@ -36,17 +36,19 @@ public class SettingsController {
     }
 
     private Parent loadFxml(String fxmlPath) {
-        Parent parent = null;
+        var source = getClass().getResource(fxmlPath);
         try {
-            parent = new FXMLLoader(
-                    getClass().getResource(fxmlPath))
-                    .load();
-
-        } catch (IOException e) {
-            e.printStackTrace();
+            if (source == null) throw new IOException("Missing resource " + fxmlPath);
+            return new FXMLLoader(source).load();
+        } catch (IOException | RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(SettingsController.class)
+                    .error("Cannot load settings panel " + fxmlPath + " from " + source, e);
+            Throwable cause = e;
+            while (cause.getCause() != null && cause.getCause() != cause) cause = cause.getCause();
+            var message = new Label("Could not load " + fxmlPath + "\n" + cause);
+            message.setWrapText(true);
+            return new VBox(message);
         }
-
-        return parent;
     }
 
     private void addTitleToSettingsFMXL(String title, Parent parent) {

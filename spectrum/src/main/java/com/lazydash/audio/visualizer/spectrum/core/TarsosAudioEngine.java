@@ -29,15 +29,37 @@ public class TarsosAudioEngine {
 
     private final CountDownLatch countDownLatch = new CountDownLatch(1);
 
-    private PipedOutputStream moodOutput;
+    private OutputStream moodOutput;
 
     public CountDownLatch getCountDownLatch() {
         return countDownLatch;
     }
 
     public void setSplittedInputStream(PipedInputStream splittedInputStream) {
+        setSplittedInputStream(splittedInputStream, 1024);
+    }
+
+    public void setSplittedInputStream(PipedInputStream splittedInputStream, int capacity) {
         try {
-            moodOutput = new PipedOutputStream(splittedInputStream);
+            moodOutput = new FilterOutputStream(new PipedOutputStream(splittedInputStream)) {
+                // One audio writer. A stalled or absent Python reader must never stall FFT.
+                private boolean disconnected;
+
+                @Override public void write(byte[] buffer, int offset, int length) {
+                    if (disconnected) return;
+                    try {
+                        if (length <= capacity - splittedInputStream.available())
+                            out.write(buffer, offset, length);
+                    } catch (IOException e) {
+                        disconnected = true;
+                        LOGGER.warn("Mood reader disconnected, continuing audio processing", e);
+                    }
+                }
+
+                @Override public void write(int value) {
+                    write(new byte[]{(byte) value}, 0, 1);
+                }
+            };
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot connect mood recognition stream", e);
         }

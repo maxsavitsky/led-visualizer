@@ -1,5 +1,5 @@
 // Both modules must pass verification before the first upload.
-ext.sharedVersion = providers.gradleProperty('libraryVersion').getOrElse('1.1.0-SNAPSHOT')
+ext.sharedVersion = providers.gradleProperty('libraryVersion').getOrElse('1.2.0')
 def requestedVersion = sharedVersion
 def snapshot = requestedVersion.endsWith('-SNAPSHOT')
 def publishTask = snapshot ? 'publishSnapshot' : 'publishRelease'
