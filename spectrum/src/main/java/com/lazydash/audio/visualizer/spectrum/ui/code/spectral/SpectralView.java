@@ -58,6 +58,7 @@ public class SpectralView extends GridPane {
         frame = sender.preview();
         WindowProperty.moodColors.set(MoodPalette.detected(CoreConfig.moodScheme,
                 TimeUnit.NANOSECONDS.toMillis(System.nanoTime())));
+        WindowProperty.autoStatus.set(com.lazydash.audio.visualizer.spectrum.core.strip.AutoPlayer.status());
         WindowProperty.paletteIndex.set(frame == null ? -1 : frame.paletteIndex());
         WindowProperty.tempo.set(frame == null || frame.bpm == 0 ? "— BPM"
                 : frame.bpm + " BPM   ·   " + frame.beatConfidence + "% stability");

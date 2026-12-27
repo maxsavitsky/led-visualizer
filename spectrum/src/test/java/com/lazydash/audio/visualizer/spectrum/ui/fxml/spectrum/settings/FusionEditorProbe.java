@@ -10,6 +10,18 @@ import static org.junit.Assert.*;
 /** Called on the JavaFX thread by SettingsFxmlTest. */
 public final class FusionEditorProbe {
     public static void verify() {
+        var auto=new AutoDialog(new com.lazydash.audio.visualizer.spectrum.core.strip.PresetBook());
+        var pane=auto.dialog.getDialogPane();
+        var panel=(VBox)pane.getContent();
+        var triggers=(ComboBox<?>)panel.lookup(".combo-box");
+        assertEquals(5,triggers.getItems().size());
+        var options=(VBox)((ScrollPane)panel.getChildren().get(1)).getContent();
+        for (int i=0;i<5;i++) {
+            triggers.getSelectionModel().select(i);
+            triggers.fireEvent(new javafx.event.ActionEvent());
+            assertEquals(i==4 ? 4 : 1,options.lookupAll(".combo-box").size());
+            assertFalse(pane.lookupButton(ButtonType.OK).isDisabled());
+        }
         String saved = CoreConfig.fusionLayers;
         try {
             new FusionSettings().save();

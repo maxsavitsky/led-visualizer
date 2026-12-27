@@ -17,6 +17,8 @@ public final class StripRenderer {
     public static final int BEAT_WAVES = 7;
     public static final int FUSION = 8;
     private LayerOptions previousOptions;
+    public static final int AUTO = 9;
+    private AutoPlayer player;
     private FusionRenderer fusion;
     private final BeatWave wave = new BeatWave();
     private final MultipleWaves multiple = new MultipleWaves();
@@ -25,7 +27,7 @@ public final class StripRenderer {
     private WaveStyle style = WaveStyle.DEFAULT;
     private BeatDetector.Beat lastBeat;
     public static boolean ambient(int mode) { return mode >= AURORA && mode <= FLUID; }
-    public static boolean rgbMode(int mode) { return mode == HARMONIC || mode == FREQUENCY || ambient(mode) || mode == BEAT_WAVES || mode == FUSION; }
+    public static boolean rgbMode(int mode) { return mode == HARMONIC || mode == FREQUENCY || ambient(mode) || mode == BEAT_WAVES || mode == FUSION || mode == AUTO; }
 
     public static final int LINEAR = 0, FROM_CENTER = 1, TO_CENTER = 2;
 
@@ -63,6 +65,15 @@ public final class StripRenderer {
 
     public StripFrame render(List<FrequencyBar> bars, BeatDetector.Beat beat, long nowMs) {
         int mode = CoreConfig.barsColorMode;
+        if (mode == AUTO) {
+            if (player==null) {
+                fusion=null;
+                lastMode=previousWaveType=-1;
+                player=new AutoPlayer();
+            }
+            return player.render(bars,beat,nowMs);
+        }
+        player=null;
         if (mode == FUSION) {
             if (fusion == null) {
                 fusion = new FusionRenderer();
@@ -73,11 +84,11 @@ public final class StripRenderer {
             return fusion.render(bars,beat,nowMs,colors);
         }
         fusion = null;
-        return renderLayer(bars,beat,nowMs,mode,null,null);
+        return renderLayer(bars,beat,nowMs,mode,null,null,CoreConfig.harmonicSilence);
     }
 
     StripFrame renderLayer(List<FrequencyBar> bars, BeatDetector.Beat beat, long nowMs,
-                           int mode, PaletteRotation shared, LayerOptions options) {
+                           int mode, PaletteRotation shared, LayerOptions options, int silence) {
         wave.options = multiple.options = options;
         if (options!=null && options!=previousOptions) {
             if (mode==BEAT_WAVES) style=options.style();
@@ -113,7 +124,6 @@ public final class StripRenderer {
         if (shared == null) colors.update(nowMs);
         int direction = (options == null ? CoreConfig.gradientDirection : options.get(GRADIENT));
         boolean inverted = (options == null ? CoreConfig.gradientInverted : options.get(INVERT) != 0);
-        int silence = CoreConfig.harmonicSilence;
         boolean active = false;
         boolean fresh = bins > 0 && nowMs - lastAudioMs <= 150;
         boolean ambient = ambient(mode);

@@ -306,3 +306,17 @@ The visualization mode list includes 12 built-in examples after Fusion and your 
 - **Export JSON** writes the current mix, including edits. **Import JSON** adds and selects a copy. Duplicate names get a numeric suffix.
 
 The version 1 led-fusion file (UTF-8, up to 64 KiB) includes layer order, options, blending, mask links, silence behavior and sRGB stops for the shared, fallback and fixed palettes. Palette references are local to the file. The receiving device reuses matching gradients and keeps different colors under distinct names. Rotation schedules, mood analysis, audio capture, beat sensitivity and the room preview stay local. Solo is temporary.
+
+### Auto DJ
+
+Choose **Auto DJ** after Fusion under Spectral color. **Configure Auto DJ** sets the trigger and the transition. **Next preset** requests a change after any running fade. The status shows the destination preset, estimated section, energy, BPM and transition progress. Selecting a regular mode exits Auto DJ.
+
+- Timer starts a transition every 2–3600 seconds. A timer fade is limited to the interval.
+- Strong beat waits for a new onset above the strength threshold after the minimum interval.
+- Measures counts four detected beat intervals per bar, starting from the first detected beat. A gap of 2.5 seconds restarts counting. This assumes 4/4 and does not infer a song’s actual downbeat.
+- Pause changes once after sustained silence following sound. The next change requires sound to resume.
+- Adaptive maps Calm, Build-up and Peak to individual presets. A smoothed combination of spectrum RMS and peak height, recent energy growth, separate entry/exit thresholds and a 650 ms confirmation period estimate sections. Set the minimum hold and energy sensitivity to suit the input. Layer modulation attenuates waves most, spectral layers less and ambient backgrounds least. Zero keeps authored intensities. Masks keep their original strength.
+
+For the first four triggers select at least two built-in, saved or imported presets. Playback follows list order or picks randomly without consecutive repeats. The default is a 30-second timer and a two-second transition. Beat-based fades use 1, 2, 4 or 8 beats at the detected tempo when the transition starts. Without reliable BPM, the seconds value applies. Zero seconds gives an instant cut.
+
+Each side of the fade continues rendering the same incoming audio with its own layer state, embedded colors and silence settings. Auto DJ leaves the Fusion editor, manual palette rotation and mood settings untouched. Automation is stored locally, separately from exported preset JSON.

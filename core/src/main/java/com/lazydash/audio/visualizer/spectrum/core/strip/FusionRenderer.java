@@ -49,10 +49,20 @@ final class FusionRenderer {
             previous = encoded;
             book = current;
         }
+        return compose(bars,beat,now,shared,null,1);
+    }
+
+    StripFrame automated(List<FrequencyBar> bars,BeatDetector.Beat beat,long now,PresetFile.Scene scene,double energy) {
+        settings=scene.mix();
+        return compose(bars,beat,now,null,scene,energy);
+    }
+
+    private StripFrame compose(List<FrequencyBar> bars,BeatDetector.Beat beat,long now,PaletteRotation shared,
+                               PresetFile.Scene scene,double energy) {
         byte[] rgb = new byte[CoreConfig.MAX_LED_COUNT*3];
         boolean first = true, silent = true;
         int bpm = beat == null ? 0 : beat.bpm(now);
-        int soloId = solo;
+        int soloId = scene==null ? solo : -1;
         int n=Math.max(0,Math.min(CoreConfig.ledCount,CoreConfig.MAX_LED_COUNT));
         int present = 0, targeted = 0;
         java.util.Arrays.fill(frames,null);
@@ -62,7 +72,7 @@ final class FusionRenderer {
             int slot = layer.id;
             int id = layer.mode;
             if (!layer.enabled && soloId!=slot) {
-                meters.set(slot,0);
+                if (scene==null) meters.set(slot,0);
                 renderers[slot] = null;
                 continue;
             }
@@ -70,9 +80,14 @@ final class FusionRenderer {
                 renderers[slot] = new StripRenderer();
                 modes[slot] = id;
             }
-            if (layer.palette != SHARED) fixed.fixed(book.get(layer.palette));
-            StripFrame frame = renderers[slot].renderLayer(bars,beat,now,id,layer.palette == SHARED ? shared : fixed,layer.options);
-            meters.set(slot,frame == null ? 0 : frame.overLimitTenths(id));
+            PaletteRotation palette=shared;
+            if (scene!=null || layer.palette!=SHARED) {
+                fixed.fixed(scene==null ? book.get(layer.palette) : scene.colors()[Math.max(0,layer.palette)]);
+                palette=fixed;
+            }
+            StripFrame frame = renderers[slot].renderLayer(bars,beat,now,id,palette,layer.options,
+                    scene==null ? CoreConfig.harmonicSilence : scene.silence());
+            if (scene==null) meters.set(slot,frame == null ? 0 : frame.overLimitTenths(id));
             frames[slot]=frame;
             if (frame==null || !layer.isMask()) continue;
             mask(layer,frame,n,prefix,masks[slot]);
@@ -102,18 +117,26 @@ final class FusionRenderer {
             silent &= frame.silent();
             int blend = first ? NORMAL : layer.blend;
             first = false;
+            int intensity=layer.intensity;
+            if (scene!=null) {
+                double response=layer.mode==StripRenderer.BEAT_WAVES ? 1 :
+                        StripRenderer.ambient(layer.mode) ? .35 : .65;
+                intensity=(int)Math.round(intensity*(1-response*(1-energy)));
+            }
             boolean masked=(targeted & (1<<layer.id))!=0;
             for (int i=0;i<n;i++) {
                 int pixel = frame.color(i);
                 for (int c=0;c<3;c++) {
                     int j = i*3+c;
                     int base=rgb[j]&255;
-                    int mixed=blend(base,(pixel>>(16-8*c))&255,layer.intensity,blend);
+                    int mixed=blend(base,(pixel>>(16-8*c))&255,intensity,blend);
                     rgb[j]=(byte)(masked ? Math.round(base+(mixed-base)*masks[layer.id][i]) : mixed);
                 }
             }
         }
         for (int i=0;i<LIMIT;i++) if ((present & (1<<i))==0) renderers[i]=null;
+        if (scene!=null) return new StripFrame(rgb,null,silent,-1,0,StripRenderer.AUTO,0,
+                bpm,bpm==0 ? 0 : (int)Math.round(100*beat.confidence));
         return new StripFrame(rgb,null,silent,shared.target(),shared.revision(),StripRenderer.FUSION,0,
                 bpm,bpm==0 ? 0 : (int)Math.round(100*beat.confidence));
     }

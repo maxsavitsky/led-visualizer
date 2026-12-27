@@ -21,6 +21,7 @@ public class CoreConfig {
     public static int hzLabelHeight = 20;
 
     public static volatile int barsColorMode = 0;
+    public static volatile String automation = "";
     public static volatile String fusionLayers = "";
     public static volatile String presetLibrary = "", activePreset = "", fusionBackup = "";
     // One bit per renderer mode. Only deviations from its default are persisted.
@@ -30,7 +31,8 @@ public class CoreConfig {
         int mode = barsColorMode;
         return (com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer.ambient(mode)
                 || mode == com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer.BEAT_WAVES
-                || mode == com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer.FUSION)
+                || mode == com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer.FUSION
+                || mode == com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer.AUTO)
                 ^ ((chartOverrides & (1 << mode)) != 0);
     }
 

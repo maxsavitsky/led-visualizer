@@ -15,6 +15,7 @@ import com.lazydash.audio.visualizer.spectrum.core.strip.SoftClip;
 import com.lazydash.audio.visualizer.spectrum.core.strip.WaveType;
 import com.lazydash.audio.visualizer.spectrum.core.strip.WaveStyle;
 import javafx.stage.FileChooser;
+import com.lazydash.audio.visualizer.spectrum.core.strip.AutoPlayer;
 import com.lazydash.audio.visualizer.spectrum.core.strip.PresetBook;
 import com.lazydash.audio.visualizer.spectrum.core.strip.PresetFile;
 import java.io.IOException;
@@ -31,14 +32,18 @@ public class SpectralColorController {
     public MenuItem updatePreset, renamePreset, deletePreset;
     private final PresetBook presets = new PresetBook();
     private boolean loadingModes;
-    private static final int FIRST_PRESET = StripRenderer.FUSION+1;
+    private static final int FIRST_PRESET = StripRenderer.AUTO+1;
+    public javafx.scene.layout.VBox autoTools;
+    public Label autoStatus;
+    public void configureAuto() { AutoDialog.show(autoTools.getScene().getWindow(),presets); }
+    public void nextAuto() { AutoPlayer.next(); }
 
     private void refreshModes() {
         loadingModes=true;
         try {
             barsColor.getItems().remove(FIRST_PRESET,barsColor.getItems().size());
             barsColor.getItems().addAll(presets.names());
-            barsColor.getSelectionModel().select(FIRST_PRESET+presets.active());
+            barsColor.getSelectionModel().select(presets.active()<0 ? StripRenderer.FUSION : FIRST_PRESET+presets.active());
         } finally {
             loadingModes=false;
         }
@@ -243,7 +248,7 @@ public class SpectralColorController {
         beatSensitivity.setValue(multi ? CoreConfig.multiSensitivity : CoreConfig.beatSensitivity);
         beatStrength.setValue(multi ? CoreConfig.multiStrength : CoreConfig.beatStrength);
         beatDecay.setValue(multi ? CoreConfig.multiDecay : CoreConfig.beatDecay);
-        rhythm.setVisible(StripRenderer.rgbMode(mode) && mode != StripRenderer.FUSION);
+        rhythm.setVisible(StripRenderer.rgbMode(mode) && mode < StripRenderer.FUSION);
         beatLabel.setText(waves ? "Wave direction" : "Beat reaction");
         beatReaction.setVisible(!waves);
         beatDirection.setVisible(waves && !pulse);
@@ -396,7 +401,16 @@ public class SpectralColorController {
     }
 
     public void initialize() {
-        barsColor.getItems().addAll("Bars' height", "Music mood", "Harmonic Spectrum", "Frequency Gradient", "Aurora", "Cinematic", "Fluid", "Beat Waves", "Fusion");
+        barsColor.getItems().addAll("Bars' height", "Music mood", "Harmonic Spectrum", "Frequency Gradient", "Aurora", "Cinematic", "Fluid", "Beat Waves", "Fusion", "Auto DJ");
+        autoTools.managedProperty().bind(autoTools.visibleProperty());
+        autoStatus.textProperty().bind(javafx.beans.binding.Bindings.createStringBinding(() -> {
+            var status=WindowProperty.autoStatus.get();
+            if (status==null) return "Waiting for audio";
+            return status.preset()+"   ·   "+AutoDialog.STATES[status.state()]+"   ·   Energy "+status.energy()+"%   ·   "
+                    +(status.bpm()==0 ? "—" : status.bpm())+" BPM"+
+                    (status.progress()<100 ? "   ·   Fade "+status.progress()+"%" : "");
+        },WindowProperty.autoStatus));
+        if (CoreConfig.barsColorMode==StripRenderer.AUTO) AutoPlayer.prepare(presets);
         barsColor.getItems().addAll(presets.names());
         fusionTools.managedProperty().bind(fusionTools.visibleProperty());
         fusionTools.visibleProperty().bind(fusion.visibleProperty());
@@ -412,7 +426,7 @@ public class SpectralColorController {
         moodStatus.managedProperty().bind(moodStatus.visibleProperty());
         palette.getItems().addAll(PaletteBook.current().names());
         silence.getItems().addAll("Fade to black", "Dim background", "Slow waves");
-        barsColor.getSelectionModel().select(CoreConfig.barsColorMode==StripRenderer.FUSION ?
+        barsColor.getSelectionModel().select(CoreConfig.barsColorMode==StripRenderer.FUSION && presets.active()>=0 ?
                 FIRST_PRESET+presets.active() : valid(barsColor, CoreConfig.barsColorMode));
         preview.getSelectionModel().select(CoreConfig.roomPreview ? 1 : 0);
         palette.getSelectionModel().select(valid(palette, selectedPalette()));
@@ -437,6 +451,7 @@ public class SpectralColorController {
                 CoreConfig.setEffectChart(b.intValue() == 1));
         barsColor.getSelectionModel().selectedIndexProperty().addListener((o, a, b) -> {
             if (loadingModes || b.intValue()<0) return;
+            if (b.intValue()==StripRenderer.AUTO) AutoPlayer.prepare(presets);
             if (b.intValue()>=FIRST_PRESET || presets.active()>=0) {
                 presets.select(b.intValue()-FIRST_PRESET);
                 showPreset();
@@ -565,12 +580,14 @@ public class SpectralColorController {
         CoreConfig.harmonicSilence = silence.getSelectionModel().getSelectedIndex();
         CoreConfig.roomPreview = preview.getSelectionModel().getSelectedIndex() == 1;
         CoreConfig.showColorMapWindow = showWindowCheckBox.isSelected();
-        CoreConfig.barsColorMode = Math.min(StripRenderer.FUSION,barsColor.getSelectionModel().getSelectedIndex());
+        int selectedMode=barsColor.getSelectionModel().getSelectedIndex();
+        CoreConfig.barsColorMode=selectedMode>=FIRST_PRESET ? StripRenderer.FUSION : selectedMode;
+        autoTools.setVisible(selectedMode==StripRenderer.AUTO);
         CoreConfig.gradientDirection = direction.getSelectionModel().getSelectedIndex();
         CoreConfig.gradientInverted = invert.isSelected();
         boolean frequency = CoreConfig.barsColorMode == StripRenderer.FREQUENCY;
         gradient.setVisible(frequency);
-        harmonic.setVisible(StripRenderer.rgbMode(CoreConfig.barsColorMode));
+        harmonic.setVisible(StripRenderer.rgbMode(CoreConfig.barsColorMode) && !autoTools.isVisible());
         boolean mixing = CoreConfig.barsColorMode == StripRenderer.FUSION;
         fusion.setVisible(mixing);
         updatePreset.setDisable(!presets.editable());

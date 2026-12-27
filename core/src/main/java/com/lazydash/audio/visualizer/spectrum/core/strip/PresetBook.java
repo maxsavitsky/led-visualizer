@@ -12,7 +12,9 @@ public final class PresetBook {
     private static final List<String> RESERVED=Arrays.asList("Bars' height","Music mood","Harmonic Spectrum",
             "Frequency Gradient","Aurora","Cinematic","Fluid","Beat Waves","Fusion");
 
-    public PresetBook() {
+    public PresetBook() { this(true); }
+
+    PresetBook(boolean restore) {
         for (String line:CoreConfig.presetLibrary.split("\n")) {
             if (line.isEmpty()) continue;
             try {
@@ -20,8 +22,10 @@ public final class PresetBook {
                 if (available(file.name(),-1)) files.add(file);
             } catch (IOException ignored) { /* isolate damaged records */ }
         }
-        if (active()<0 && !CoreConfig.activePreset.isEmpty()) select(-1);
+        if (restore && active()<0 && !CoreConfig.activePreset.isEmpty()) select(-1);
     }
+
+    PresetFile file(int i) { return files.get(i); }
 
     private static PresetFile parse(String line) throws IOException {
         return PresetFile.read(new ByteArrayInputStream(line.getBytes(UTF_8)));
@@ -105,6 +109,7 @@ public final class PresetBook {
 
     public void rename(String name) {
         if (!editable() || !available(name,active())) throw new IllegalArgumentException();
+        AutoSettings.relink(title(),name.trim());
         files.set(active(),files.get(active()).renamed(name.trim()));
         CoreConfig.activePreset=name.trim();
         persist();
@@ -112,6 +117,7 @@ public final class PresetBook {
 
     public void delete() {
         if (!editable()) throw new IllegalStateException();
+        AutoSettings.relink(title(),null);
         files.remove(active());
         persist();
         select(-1);

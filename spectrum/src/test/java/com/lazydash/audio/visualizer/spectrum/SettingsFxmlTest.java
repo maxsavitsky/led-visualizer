@@ -129,13 +129,18 @@ public class SettingsFxmlTest {
                 reaction.getSelectionModel().select(0);
                 assertEquals(java.util.List.of("Bars' height", "Music mood", "Harmonic Spectrum",
                         "Frequency Gradient", "Aurora", "Cinematic", "Fluid", "Beat Waves", "Fusion"), modes.getItems().subList(0,9));
-                assertEquals(21,modes.getItems().size());
-                modes.getSelectionModel().select(13);
+                assertEquals(22,modes.getItems().size());
+                modes.getSelectionModel().select(14);
                 assertEquals("Aurora Wake",CoreConfig.activePreset);
                 assertEquals(8,CoreConfig.barsColorMode);
                 assertTrue(CoreConfig.fusionLayers.startsWith("v3:"));
-                modes.getSelectionModel().select(10);
+                modes.getSelectionModel().select(11);
                 assertEquals("Neon Club",CoreConfig.activePreset);
+                modes.getSelectionModel().select(9);
+                assertEquals(9,CoreConfig.barsColorMode);
+                assertTrue(settings.centerPane.lookup("#autoTools").isVisible());
+                assertTrue(CoreConfig.activePreset.isEmpty());
+                assertFalse(settings.centerPane.lookup("#fusion").isVisible());
                 modes.getSelectionModel().select(8);
                 assertTrue(settings.centerPane.lookup("#fusion").isVisible());
                 com.lazydash.audio.visualizer.spectrum.ui.fxml.spectrum.settings.FusionEditorProbe.verify();
