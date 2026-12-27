@@ -17,7 +17,11 @@ public final class AutoSettings {
         AutoSettings s=parse(CoreConfig.automation);
         List<String> names=Arrays.asList(book.names());
         s.selected.retainAll(names);
-        if (s.selected.size()<2) s.selected.addAll(names);
+        if (s.selected.size()<2) {
+            s.selected.clear();
+            for (int i=0;i<names.size();i++)
+                if (!book.file(i).hasStrobe()) s.selected.add(names.get(i));
+        }
         for (int i=0;i<3;i++) if (!names.contains(s.states[i])) s.states[i]=names.get(i);
         return s;
     }

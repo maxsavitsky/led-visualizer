@@ -5,6 +5,15 @@ import static com.lazydash.audio.visualizer.spectrum.core.strip.StripRenderer.*;
 
 /** Edit a private copy and publish one complete configuration to the render thread. */
 public final class FusionSettings {
+    static boolean validMode(int mode) { return mode>=HARMONIC && mode<=BEAT_WAVES || effect(mode); }
+
+    public static String[] modeNames() {
+        return new String[]{"Harmonic Spectrum","Frequency Gradient","Aurora","Cinematic","Fluid","Beat Waves",
+                "Audio Fire","Starfield","Liquid Plasma","Bass Tunnel","Spectral Comets","Music Gradient","Strobe"};
+    }
+    public static int modeAt(int index) { return index<6 ? index+HARMONIC : index-6+AUDIO_FIRE; }
+    public static int indexOfMode(int mode) { return effect(mode) ? mode-AUDIO_FIRE+6 : mode-HARMONIC; }
+
     public static final int NORMAL=0, ADD=1, SCREEN=2, MULTIPLY=3, LIGHTEN=4;
     public static final int BRIGHTNESS_MASK=5, INVERSE_MASK=6;
     public static final int STACK=-1;
@@ -56,7 +65,7 @@ public final class FusionSettings {
     };
 
     public void add(int mode) {
-        if (layers.length>=LIMIT || mode<HARMONIC || mode>BEAT_WAVES) return;
+        if (layers.length>=LIMIT || !validMode(mode)) return;
         int id = freeId();
         layers = java.util.Arrays.copyOf(layers,layers.length+1);
         layers[layers.length-1] = new Layer(id,mode,true,60,SCREEN);
@@ -147,7 +156,7 @@ public final class FusionSettings {
                 int mode = Integer.parseInt(fields[0]);
                 int id = legacy ? i : Integer.parseInt(fields[5]);
                 int bit = 1 << (legacy ? mode : id);
-                if (id<0 || id>=LIMIT || mode<HARMONIC || mode>BEAT_WAVES || (seen & bit)!=0)
+                if (id<0 || id>=LIMIT || !validMode(mode) || (seen & bit)!=0)
                     return new FusionSettings();
                 seen |= bit;
                 int intensity = Integer.parseInt(fields[2]);

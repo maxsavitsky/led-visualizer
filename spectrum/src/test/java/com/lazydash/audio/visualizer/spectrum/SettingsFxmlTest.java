@@ -129,7 +129,7 @@ public class SettingsFxmlTest {
                 reaction.getSelectionModel().select(0);
                 assertEquals(java.util.List.of("Bars' height", "Music mood", "Harmonic Spectrum",
                         "Frequency Gradient", "Aurora", "Cinematic", "Fluid", "Beat Waves", "Fusion"), modes.getItems().subList(0,9));
-                assertEquals(22,modes.getItems().size());
+                assertEquals(29,modes.getItems().size());
                 modes.getSelectionModel().select(14);
                 assertEquals("Aurora Wake",CoreConfig.activePreset);
                 assertEquals(8,CoreConfig.barsColorMode);

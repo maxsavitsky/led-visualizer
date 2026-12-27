@@ -299,7 +299,7 @@ Solo on a mask previews transmission in grayscale on the output, including the s
 
 ### Fusion presets
 
-The visualization mode list includes 12 built-in examples after Fusion and your saved presets below them. Select Fusion to return to the mix you had before trying presets. Open **Edit Fusion layers** to adjust the working mix. OK applies those settings to the current session. Before switching modes, use the adjacent menu to save your changes.
+The visualization mode list includes 12 compositions and 7 single-layer effects after Auto DJ and your saved presets below them. Select Fusion to return to the mix you had before trying presets. Open **Edit Fusion layers** to adjust the working mix. OK applies those settings to the current session. Before switching modes, use the adjacent menu to save your changes.
 
 - **Save as new preset** creates an independent copy of the current mix. Built-ins can be copied freely.
 - **Save changes**, **Rename** and **Delete** affect the selected user preset. Deleting a preset restores Fusion.
@@ -320,3 +320,9 @@ Choose **Auto DJ** after Fusion under Spectral color. **Configure Auto DJ** sets
 For the first four triggers select at least two built-in, saved or imported presets. Playback follows list order or picks randomly without consecutive repeats. The default is a 30-second timer and a two-second transition. Beat-based fades use 1, 2, 4 or 8 beats at the detected tempo when the transition starts. Without reliable BPM, the seconds value applies. Zero seconds gives an instant cut.
 
 Each side of the fade continues rendering the same incoming audio with its own layer state, embedded colors and silence settings. Auto DJ leaves the Fusion editor, manual palette rotation and mood settings untouched. Automation is stored locally, separately from exported preset JSON.
+
+### Single-layer effects
+
+Choose Audio Fire, Starfield, Liquid Plasma, Bass Tunnel, Spectral Comets, Music Gradient or Strobe in the preset list or add them in Fusion. Expand layer parameters to tune the effect and save a copy to keep changes. Music Gradient follows energy below 250 Hz, from 250 Hz to 4 kHz and above. Bass Tunnel and Strobe need beat onsets.
+
+Strobe produces flashes. Each layer starts at 30% strength with a minimum interval of 500 ms. Auto DJ excludes presets containing Strobe from its default pool. Manual selection, including Select all, can enable them.

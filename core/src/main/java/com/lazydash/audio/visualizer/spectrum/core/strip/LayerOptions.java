@@ -30,6 +30,20 @@ public final class LayerOptions {
     public LayerOptions(int mode) {
         this.mode = mode;
         for (Key key : KEYS) values[key.ordinal()] = key.initial;
+        if (effect(mode)) {
+            set(RADIUS,mode==STARFIELD || mode==SPECTRAL_COMETS ? 0 : 3);
+            set(LIFE,switch(mode) {
+                case AUDIO_FIRE -> 180;
+                case STARFIELD -> 450;
+                case MUSIC_GRADIENT -> 300;
+                case SPECTRAL_COMETS -> 260;
+                default -> 1200;
+            });
+            set(WIDTH,mode==MUSIC_GRADIENT ? 75 : mode==BASS_TUNNEL ? 18 : 10);
+            set(TRAVEL,mode==BASS_TUNNEL ? 450 : mode==STROBE ? 500 : 2400);
+            set(INTERVAL,120);
+            set(POWER,mode==STROBE ? 30 : 100);
+        }
         if (mode == BEAT_WAVES) set(COMPRESSION,0);
     }
 
@@ -41,11 +55,22 @@ public final class LayerOptions {
 
     public int get(Key key) { return values[key.ordinal()]; }
 
+    public int min(Key key) { return mode==STROBE && key==TRAVEL ? 500 : key.min; }
+
     public void set(Key key,int value) {
-        values[key.ordinal()] = Math.max(key.min,Math.min(key.max,value));
+        values[key.ordinal()] = Math.max(min(key),Math.min(key.max,value));
     }
 
     public boolean visible(Key key) {
+        if (effect(mode)) return switch(key) {
+            case GAIN, THRESHOLD, COMPRESSION, POWER -> true;
+            case RADIUS -> mode!=STROBE;
+            case LIFE -> mode!=LIQUID_PLASMA && mode!=STROBE;
+            case TRAVEL -> mode==STROBE || mode==LIQUID_PLASMA || mode==BASS_TUNNEL || mode==SPECTRAL_COMETS;
+            case WIDTH -> mode==STARFIELD || mode==SPECTRAL_COMETS || mode==BASS_TUNNEL || mode==MUSIC_GRADIENT;
+            case INTERVAL, FIXED -> mode==STROBE;
+            default -> false;
+        };
         boolean wave = mode == BEAT_WAVES;
         int type = get(TYPE);
         boolean multi = wave && type != WaveType.CLASSIC;
@@ -71,6 +96,7 @@ public final class LayerOptions {
 
     static LayerOptions capture(int mode) {
         var p = new LayerOptions(mode);
+        if (effect(mode)) return p;
         p.set(RADIUS,CoreConfig.harmonicRadius);
         p.set(GRADIENT,CoreConfig.gradientDirection);
         p.set(INVERT,CoreConfig.gradientInverted ? 1 : 0);
