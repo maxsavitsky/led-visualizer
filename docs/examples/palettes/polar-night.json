@@ -1,0 +1,27 @@
+{
+  "type": "led-palette",
+  "version": 1,
+  "name": "Полярная ночь",
+  "stops": [
+    {
+      "position": 0.0,
+      "color": "#23105E"
+    },
+    {
+      "position": 0.185,
+      "color": "#4054DD"
+    },
+    {
+      "position": 0.54,
+      "color": "#10C2C8"
+    },
+    {
+      "position": 0.77,
+      "color": "#5DF291"
+    },
+    {
+      "position": 1.0,
+      "color": "#F5FFC4"
+    }
+  ]
+}
