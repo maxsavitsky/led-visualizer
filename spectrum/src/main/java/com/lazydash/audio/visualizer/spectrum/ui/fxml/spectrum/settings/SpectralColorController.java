@@ -297,7 +297,7 @@ public class SpectralColorController {
         value.textProperty().bind(slider.valueProperty().asString("%.0f%%"));
         slider.valueProperty().addListener((o,a,b) -> saveStyle());
     }
-    public Label radiusText;
+    public Label radiusText, radiusLabel;
     public Canvas swatch;
 
     private final ChangeListener<Number> paletteChanged = (obs, old, next) -> display(next.intValue());
@@ -482,7 +482,13 @@ public class SpectralColorController {
         boolean frequency = CoreConfig.barsColorMode == StripRenderer.FREQUENCY;
         gradient.setVisible(frequency);
         harmonic.setVisible(StripRenderer.rgbMode(CoreConfig.barsColorMode));
-        fusion.setVisible(CoreConfig.barsColorMode == StripRenderer.FUSION);
+        boolean mixing = CoreConfig.barsColorMode == StripRenderer.FUSION;
+        fusion.setVisible(mixing);
+        radius.setVisible(!mixing);
+        radiusText.setVisible(!mixing);
+        radiusLabel.setVisible(!mixing);
+        if (mixing && !CoreConfig.fusionLayers.startsWith("v2:"))
+            com.lazydash.audio.visualizer.spectrum.core.strip.FusionSettings.current().save();
         radiusText.setText(CoreConfig.harmonicRadius + " LEDs");
         drawPalette();
     }

@@ -18,6 +18,7 @@ public class SettingsFxmlTest {
         System.setProperty("prism.order", "sw");
         Platform.startup(() -> {});
         int original = CoreConfig.harmonicPalette;
+        String originalMix = CoreConfig.fusionLayers;
         try {
             var task = new FutureTask<Void>(() -> {
                 var loader = new FXMLLoader(getClass().getResource("/ui/fxml/spectrum/spectrum.fxml"));
@@ -130,6 +131,7 @@ public class SettingsFxmlTest {
                         "Frequency Gradient", "Aurora", "Cinematic", "Fluid", "Beat Waves", "Fusion"), modes.getItems());
                 modes.getSelectionModel().select(8);
                 assertTrue(settings.centerPane.lookup("#fusion").isVisible());
+                com.lazydash.audio.visualizer.spectrum.ui.fxml.spectrum.settings.FusionEditorProbe.verify();
                 assertFalse(settings.centerPane.lookup("#rhythm").isVisible());
                 assertTrue(CoreConfig.effectChart());
                 modes.getSelectionModel().select(0);
@@ -173,6 +175,7 @@ public class SettingsFxmlTest {
             task.get(20, TimeUnit.SECONDS);
         } finally {
             CoreConfig.harmonicPalette = original;
+            CoreConfig.fusionLayers = originalMix;
             CoreConfig.moodScheme = CoreConfig.moodFallback = 0;
             Platform.exit();
         }

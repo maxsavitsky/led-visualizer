@@ -3,6 +3,10 @@ package com.lazydash.audio.visualizer.spectrum.ui.fxml.spectrum.settings;
 import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
 import com.lazydash.audio.visualizer.spectrum.core.strip.FusionSettings;
 import com.lazydash.audio.visualizer.spectrum.core.strip.PaletteBook;
+import com.lazydash.audio.visualizer.spectrum.core.strip.LayerOptions.Key;
+import com.lazydash.audio.visualizer.spectrum.core.strip.FusionSettings.Layer;
+import javafx.animation.*;
+import javafx.util.Duration;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
@@ -16,29 +20,82 @@ final class FusionDialog {
     private final VBox rows = new VBox(10);
     private final CheckBox advanced = new CheckBox("Advanced blending");
 
+    private Layer expanded;
+    private final java.util.Map<Layer,Label> meters = new java.util.HashMap<>();
+    private final MenuButton add = new MenuButton("Add layer");
+    private static final String[] LABELS = {
+        "Smoothing (LEDs)",
+        "Gradient direction",
+        "Invert palette",
+        "Beat reaction",
+        "Wave type",
+        "Direction",
+        "Origin X (%)",
+        "Origin Y (%)",
+        "Speed",
+        "Beats per pass",
+        "Travel (ms)",
+        "Lifetime (ms)",
+        "Width (%)",
+        "Launch",
+        "Flash (%)",
+        "Wave count",
+        "Interval (ms)",
+        "Strength (%)",
+        "Decay (%)",
+        "Wave blending",
+        "Wave color",
+        "Palette position (%)",
+        "Beat response (%)",
+        "Gain (%)",
+        "Threshold (%)",
+        "Compression (%)"
+    };
+
     static void show(Window owner) {
         String saved = CoreConfig.fusionLayers;
         var dialog = new Dialog<ButtonType>();
         dialog.initOwner(owner);
         dialog.setTitle("Fusion layers");
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK,ButtonType.CANCEL);
-        dialog.getDialogPane().setContent(new FusionDialog().content());
-        if (dialog.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK)
-            CoreConfig.fusionLayers = saved;
+        var editor = new FusionDialog();
+        dialog.getDialogPane().setContent(editor.content());
+        var timer = new Timeline(new KeyFrame(Duration.millis(150), e ->
+                editor.meters.forEach((layer,label) -> label.setText("Over 100%   " + layer.overload()/10.0 + "%"))));
+        timer.setCycleCount(Animation.INDEFINITE);
+        timer.play();
+        try {
+            if (dialog.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK)
+                CoreConfig.fusionLayers = saved;
+        } finally {
+            timer.stop();
+            FusionSettings.solo = -1;
+        }
     }
 
     VBox content() {
         var reset = new Button("Restore defaults");
         reset.setOnAction(e -> {
+            FusionSettings.solo = -1;
+            expanded = null;
             settings = new FusionSettings();
             publishAndRebuild();
         });
         var gap = new Region();
         HBox.setHgrow(gap,Priority.ALWAYS);
-        var actions = new HBox(10,advanced,gap,reset);
+        for (int i=0;i<MODES.length;i++) {
+            var item = new MenuItem(MODES[i]);
+            int mode = i+2;
+            item.setOnAction(e -> {
+                settings.add(mode);
+                publishAndRebuild();
+            });
+            add.getItems().add(item);
+        }
+        var actions = new HBox(10,advanced,gap,add,reset);
         actions.setAlignment(Pos.CENTER_LEFT);
         var hint = new Label("The first active layer is the base. Layers below it are applied in order.\n"
-                + "Shared follows palette rotation. Edit each effect’s other settings in its own mode.");
+                + "Shared follows palette rotation. Solo previews one layer until the editor closes.");
         var scroll = new ScrollPane(rows);
         scroll.setFitToWidth(true);
         scroll.setPrefViewportHeight(444);
@@ -66,6 +123,8 @@ final class FusionDialog {
 
     private void rebuild() {
         rows.getChildren().clear();
+        meters.clear();
+        add.setDisable(settings.layers.length>=FusionSettings.LIMIT);
         var names = PaletteBook.current().names();
         for (int i=0;i<settings.layers.length;i++) {
             var layer = settings.layers[i];
@@ -109,8 +168,100 @@ final class FusionDialog {
                 settings.save();
             });
             blend.visibleProperty().bind(advanced.selectedProperty());
-            rows.getChildren().add(new VBox(5,top,new HBox(8,palette,blend)));
+            int index = i;
+            var edit = new Button(expanded==layer ? "Hide settings" : "⚙ Settings");
+            edit.setOnAction(e -> {
+                expanded = expanded==layer ? null : layer;
+                rebuild();
+            });
+            var solo = new ToggleButton("Solo");
+            solo.setSelected(FusionSettings.solo==layer.id);
+            solo.setOnAction(e -> {
+                FusionSettings.solo = solo.isSelected() ? layer.id : -1;
+                rebuild();
+            });
+            var duplicate = new Button("Duplicate");
+            duplicate.setDisable(settings.layers.length>=FusionSettings.LIMIT);
+            duplicate.setOnAction(e -> {
+                settings.duplicate(index);
+                publishAndRebuild();
+            });
+            var remove = new Button("Remove");
+            remove.setDisable(settings.layers.length==1);
+            remove.setOnAction(e -> {
+                settings.remove(index);
+                publishAndRebuild();
+            });
+            var tools = new HBox(8,edit,solo,duplicate,remove);
+            tools.setAlignment(Pos.CENTER_LEFT);
+            if (layer.options.visible(Key.GAIN)) {
+                var meter = new Label();
+                meters.put(layer,meter);
+                tools.getChildren().add(meter);
+            }
+            rows.getChildren().add(new VBox(6,top,new HBox(8,palette,blend),tools));
+            if (expanded==layer) rows.getChildren().add(parameters(layer));
             if (i+1 < settings.layers.length) rows.getChildren().add(new Separator());
         }
+    }
+
+    private VBox parameters(Layer layer) {
+        var box = new VBox(6);
+        var copy = new Button("Copy from standalone mode");
+        copy.setOnAction(e -> {
+            layer.copyFromMode();
+            publishAndRebuild();
+        });
+        var reset = new Button("Reset parameters");
+        reset.setOnAction(e -> {
+            layer.reset();
+            publishAndRebuild();
+        });
+        box.getChildren().add(new HBox(8,copy,reset));
+        for (Key key : Key.values()) {
+            if (!layer.options.visible(key)) continue;
+            var label = new Label(LABELS[key.ordinal()]);
+            label.setPrefWidth(190);
+            var row = new HBox(8,label);
+            row.setAlignment(Pos.CENTER_LEFT);
+            String[] items = switch (key) {
+                case GRADIENT -> new String[]{"Start to end","Center to edges","Edges to center"};
+                case INVERT -> new String[]{"Off","On"};
+                case REACTION -> new String[]{"Off","Brightness","Palette shift","Both"};
+                case TYPE -> new String[]{"Classic","Multiple Waves","Shockwave","Pulse","Ripple"};
+                case DIRECTION -> new String[]{"Start to end","End to start","From center","To center","Random origin","Room center","Point in room"};
+                case SPEED -> new String[]{"Manual","BPM Sync"};
+                case SYNC -> new String[]{"½","1","2","4","8"};
+                case STRIDE -> new String[]{"Every beat","Every 2nd beat","Every 3rd beat","Every 4th beat","Every 8th beat"};
+                case MIX -> new String[]{"Screen","Add","Lighten"};
+                case COLOR -> new String[]{"Position","Fixed","Random per beat","Beat strength","Sequence"};
+                default -> null;
+            };
+            int current = layer.options.get(key);
+            if (items!=null) {
+                var choice = new ComboBox<String>();
+                choice.getItems().addAll(items);
+                choice.setPrefWidth(220);
+                choice.getSelectionModel().select(current);
+                choice.setOnAction(e -> {
+                    layer.options.set(key,choice.getSelectionModel().getSelectedIndex());
+                    publishAndRebuild();
+                });
+                row.getChildren().add(choice);
+            } else {
+                var slider = new Slider(key.min,key.max,current);
+                slider.setPrefWidth(220);
+                slider.setBlockIncrement(1);
+                var value = new Label();
+                value.textProperty().bind(slider.valueProperty().asString("%.0f"));
+                slider.valueProperty().addListener((o,a,b) -> {
+                    layer.options.set(key,(int)Math.round(b.doubleValue()));
+                    settings.save();
+                });
+                row.getChildren().addAll(slider,value);
+            }
+            box.getChildren().add(row);
+        }
+        return box;
     }
 }

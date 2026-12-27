@@ -1,6 +1,7 @@
 package com.lazydash.audio.visualizer.spectrum.core.strip;
 
 import com.lazydash.audio.visualizer.spectrum.core.CoreConfig;
+import static com.lazydash.audio.visualizer.spectrum.core.strip.LayerOptions.Key.*;
 import com.lazydash.audio.visualizer.spectrum.core.model.FrequencyBar;
 import java.util.List;
 
@@ -15,6 +16,7 @@ public final class StripRenderer {
     public static final int FLUID = 6;
     public static final int BEAT_WAVES = 7;
     public static final int FUSION = 8;
+    private LayerOptions previousOptions;
     private FusionRenderer fusion;
     private final BeatWave wave = new BeatWave();
     private final MultipleWaves multiple = new MultipleWaves();
@@ -71,16 +73,22 @@ public final class StripRenderer {
             return fusion.render(bars,beat,nowMs,colors);
         }
         fusion = null;
-        return renderLayer(bars,beat,nowMs,mode,null);
+        return renderLayer(bars,beat,nowMs,mode,null,null);
     }
 
     StripFrame renderLayer(List<FrequencyBar> bars, BeatDetector.Beat beat, long nowMs,
-                           int mode, PaletteRotation shared) {
+                           int mode, PaletteRotation shared, LayerOptions options) {
+        wave.options = multiple.options = options;
+        if (options!=null && options!=previousOptions) {
+            if (mode==BEAT_WAVES) style=options.style();
+            else if (ambient(mode)) clip=options.clip();
+            previousOptions=options;
+        }
         if (bars != lastInput) {
             lastAudioMs = nowMs;
             lastInput = bars;
         }
-        int type = mode == BEAT_WAVES ? CoreConfig.waveType : 0;
+        int type = mode == BEAT_WAVES ? (options == null ? CoreConfig.waveType : options.get(TYPE)) : 0;
         boolean multi = type >= 1 && type <= WaveType.RIPPLE;
         if (type != previousWaveType) {
             multiple.reset(lastBeat);
@@ -100,26 +108,26 @@ public final class StripRenderer {
         if (bars.isEmpty() && previous == null) return null;
         int n = Math.min(CoreConfig.ledCount, MAX_LED_COUNT);
         int bins = Math.min(n, bars.size());
-        int radius = Math.max(0, Math.min(12, CoreConfig.harmonicRadius));
+        int radius = Math.max(0, Math.min(12, (options == null ? CoreConfig.harmonicRadius : options.get(RADIUS))));
         PaletteRotation colors = shared == null ? this.colors : shared;
         if (shared == null) colors.update(nowMs);
-        int direction = CoreConfig.gradientDirection;
-        boolean inverted = CoreConfig.gradientInverted;
+        int direction = (options == null ? CoreConfig.gradientDirection : options.get(GRADIENT));
+        boolean inverted = (options == null ? CoreConfig.gradientInverted : options.get(INVERT) != 0);
         int silence = CoreConfig.harmonicSilence;
         boolean active = false;
         boolean fresh = bins > 0 && nowMs - lastAudioMs <= 150;
         boolean ambient = ambient(mode);
         boolean waves = mode == BEAT_WAVES;
-        int reaction = waves ? 0 : CoreConfig.beatReaction(mode);
+        int reaction = waves ? 0 : (options == null ? CoreConfig.beatReaction(mode) : options.get(REACTION));
         double pulse = 0;
         if (beat != null && reaction != 0) {
             double age = Math.max(0, nowMs-beat.time)/beat.period;
-            if (age < 1) pulse = beat.strength * CoreConfig.beatStrength/100.0
-                    * Math.exp(-age/(.025+.003*CoreConfig.beatDecay)) * (1-age);
+            if (age < 1) pulse = beat.strength * (options == null ? CoreConfig.beatStrength : options.get(POWER))/100.0
+                    * Math.exp(-age/(.025+.003*(options == null ? CoreConfig.beatDecay : options.get(DECAY)))) * (1-age);
         }
         if (waves) {
             String saved = WaveStyle.settings(type);
-            if (!java.util.Objects.equals(saved,waveSettings)) {
+            if (options==null && !java.util.Objects.equals(saved,waveSettings)) {
                 style = WaveStyle.parse(saved);
                 waveSettings = saved;
             }
@@ -169,7 +177,7 @@ public final class StripRenderer {
         if (ambient) {
             mix = field.mix();
             String settings = SoftClip.settings(mode);
-            if (!java.util.Objects.equals(clipSettings, settings)) {
+            if (options==null && !java.util.Objects.equals(clipSettings, settings)) {
                 clipSettings = settings;
                 clip = SoftClip.parse(settings);
             }
