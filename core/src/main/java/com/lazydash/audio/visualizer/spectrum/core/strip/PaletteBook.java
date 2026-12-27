@@ -105,6 +105,7 @@ public final class PaletteBook {
     public int delete(int index) {
         if (index < BUILT_INS || index >= names.size()) throw new IllegalArgumentException();
         RotationSettings.current().remove(index);
+        FusionSettings.removePalette(index);
         if (CoreConfig.moodFallback == index) CoreConfig.moodFallback = 0;
         else if (CoreConfig.moodFallback > index) CoreConfig.moodFallback--;
         return publish(index, null, null);

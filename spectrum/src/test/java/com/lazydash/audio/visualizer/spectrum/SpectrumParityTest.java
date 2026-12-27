@@ -35,6 +35,8 @@ public class SpectrumParityTest {
             compareSpectrum();
             CoreConfig.barsColorMode = StripRenderer.FLUID;
             compareSpectrum();
+            CoreConfig.barsColorMode = StripRenderer.FUSION;
+            compareSpectrum();
         } finally {
             CoreConfig.barsColorMode = mode;
             CoreConfig.octave = octave;

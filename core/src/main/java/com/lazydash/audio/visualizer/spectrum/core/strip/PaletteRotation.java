@@ -22,6 +22,12 @@ final class PaletteRotation {
 
     void reset() { book = null; target = -1; mood = null; }
 
+    void fixed(ColorGradient gradient) {
+        mood = null;
+        from = to = gradient;
+        target = -1;
+    }
+
     void update(long now) {
         ColorGradient draft = PaletteBook.draft();
         if (draft != null) {

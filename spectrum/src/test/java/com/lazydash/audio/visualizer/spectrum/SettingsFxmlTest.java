@@ -127,7 +127,13 @@ public class SettingsFxmlTest {
                 assertEquals("Both", reaction.getValue());
                 reaction.getSelectionModel().select(0);
                 assertEquals(java.util.List.of("Bars' height", "Music mood", "Harmonic Spectrum",
-                        "Frequency Gradient", "Aurora", "Cinematic", "Fluid", "Beat Waves"), modes.getItems());
+                        "Frequency Gradient", "Aurora", "Cinematic", "Fluid", "Beat Waves", "Fusion"), modes.getItems());
+                modes.getSelectionModel().select(8);
+                assertTrue(settings.centerPane.lookup("#fusion").isVisible());
+                assertFalse(settings.centerPane.lookup("#rhythm").isVisible());
+                assertTrue(CoreConfig.effectChart());
+                modes.getSelectionModel().select(0);
+                assertFalse(settings.centerPane.lookup("#fusion").isVisible());
                 for (int i = 4; i <= 6; i++) {
                     modes.getSelectionModel().select(i);
                     assertEquals(i, CoreConfig.barsColorMode);
