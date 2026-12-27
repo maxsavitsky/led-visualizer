@@ -13,6 +13,13 @@
         <Label text="LED preview" GridPane.rowIndex="2"/>
         <ComboBox fx:id="preview" prefWidth="220" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
     </GridPane>
+    <VBox fx:id="autoTools" spacing="10">
+        <HBox spacing="8">
+            <Button text="Configure Auto DJ…" onAction="#configureAuto" prefWidth="220"/>
+            <Button text="Next preset" onAction="#nextAuto"/>
+        </HBox>
+        <Label fx:id="autoStatus" wrapText="true" maxWidth="450"/>
+    </VBox>
     <HBox fx:id="fusionTools" spacing="8">
         <Button fx:id="fusion" text="Edit Fusion layers…" onAction="#editFusion" prefWidth="220"/>
         <MenuButton fx:id="presetMenu" text="Presets">

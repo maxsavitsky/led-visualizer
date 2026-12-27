@@ -8,6 +8,7 @@ import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 
 public class WindowProperty {
+    public static final ObjectProperty<com.lazydash.audio.visualizer.spectrum.core.strip.AutoPlayer.Status> autoStatus = new SimpleObjectProperty<>();
     public static final ObjectProperty<ColorGradient> moodColors = new SimpleObjectProperty<>();
     public static final javafx.beans.property.StringProperty tempo = new javafx.beans.property.SimpleStringProperty("— BPM");
     public static final IntegerProperty overLimitTenths = new SimpleIntegerProperty();

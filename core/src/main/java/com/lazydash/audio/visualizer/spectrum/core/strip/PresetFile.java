@@ -136,19 +136,29 @@ public final class PresetFile {
             require(obj.has("name") && obj.getAsJsonPrimitive("name").isString()
                     && PaletteBook.validName(obj.get("name").getAsString()));
             var file=new PresetFile(obj);
-            file.decode(false);
+            file.decode(false,null);
             return file;
         } catch (RuntimeException e) {
             throw new IOException("Invalid Fusion preset",e);
         }
     }
 
-    private FusionSettings decode(boolean install) throws IOException {
+    record Scene(String name,FusionSettings mix,ColorGradient[] colors,int silence) {}
+
+    Scene scene() {
+        ColorGradient[] colors=new ColorGradient[data.getAsJsonArray("palettes").size()];
+        try {
+            return new Scene(name(),decode(false,colors),colors,data.get("silence").getAsInt());
+        } catch (IOException e) { throw new IllegalStateException(e); }
+    }
+
+    private FusionSettings decode(boolean install,ColorGradient[] colorsOut) throws IOException {
         JsonArray colors=data.getAsJsonArray("palettes");
         require(colors.size()>0 && colors.size()<=LIMIT+2);
         PaletteFile[] files=new PaletteFile[colors.size()];
         for (int i=0;i<files.length;i++)
             files[i]=PaletteFile.read(new ByteArrayInputStream(colors.get(i).toString().getBytes(UTF_8)));
+        if (colorsOut!=null) for (int i=0;i<files.length;i++) colorsOut[i]=files[i].gradient();
         int fallback=number(data,"fallback",0,files.length-1);
         int silence=number(data,"silence",0,2);
         JsonArray rows=data.getAsJsonArray("layers");
@@ -210,7 +220,7 @@ public final class PresetFile {
     }
 
     void apply() {
-        try { decode(true).save(); }
+        try { decode(true,null).save(); }
         catch (IOException e) { throw new IllegalStateException(e); }
     }
 }
