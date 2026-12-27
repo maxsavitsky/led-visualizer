@@ -95,7 +95,7 @@ final class FusionDialog {
         var actions = new HBox(10,advanced,gap,add,reset);
         actions.setAlignment(Pos.CENTER_LEFT);
         var hint = new Label("The first active layer is the base. Layers below it are applied in order.\n"
-                + "Shared follows palette rotation. Solo previews one layer until the editor closes.");
+                + "Advanced blending includes masks. Solo shows mask transmission in grayscale.");
         var scroll = new ScrollPane(rows);
         scroll.setFitToWidth(true);
         scroll.setPrefViewportHeight(444);
@@ -160,14 +160,20 @@ final class FusionDialog {
             });
             var blend = new ComboBox<String>();
             blend.setAccessibleText("Blend mode");
-            blend.getItems().addAll("Normal","Add","Screen","Multiply","Lighten");
+            blend.getItems().addAll("Normal","Add","Screen","Multiply","Lighten","Brightness Mask","Inverse Mask");
             blend.getSelectionModel().select(layer.blend);
             blend.setPrefWidth(150);
             blend.getSelectionModel().selectedIndexProperty().addListener((o,a,b) -> {
-                layer.blend=b.intValue();
+                if (b.intValue()<0) return;
+                boolean mask=layer.isMask();
+                settings.setBlend(layer,b.intValue());
                 settings.save();
+                if (mask!=layer.isMask()) {
+                    expanded=layer;
+                    rebuild();
+                }
             });
-            blend.visibleProperty().bind(advanced.selectedProperty());
+            if (!layer.isMask()) blend.visibleProperty().bind(advanced.selectedProperty());
             int index = i;
             var edit = new Button(expanded==layer ? "Hide settings" : "⚙ Settings");
             edit.setOnAction(e -> {
@@ -200,9 +206,57 @@ final class FusionDialog {
                 tools.getChildren().add(meter);
             }
             rows.getChildren().add(new VBox(6,top,new HBox(8,palette,blend),tools));
+            if (layer.isMask()) rows.getChildren().add(maskControls(layer));
             if (expanded==layer) rows.getChildren().add(parameters(layer));
             if (i+1 < settings.layers.length) rows.getChildren().add(new Separator());
         }
+    }
+
+    private VBox maskControls(Layer layer) {
+        var box=new VBox(6);
+        var target=new ComboBox<String>();
+        var ids=settings.targets();
+        target.getItems().add("All layers above");
+        target.getSelectionModel().select(0);
+        for (int i=1;i<ids.length;i++) {
+            int index=settings.indexOf(ids[i]);
+            target.getItems().add((index+1)+"   "+MODES[settings.layers[index].mode-2]);
+            if (ids[i]==layer.target) target.getSelectionModel().select(i);
+        }
+        target.setOnAction(e -> {
+            int index=target.getSelectionModel().getSelectedIndex();
+            if (index<0) return;
+            layer.target=ids[index];
+            settings.save();
+        });
+        var label=new Label("Mask target");
+        label.setLabelFor(target);
+        label.setPrefWidth(190);
+        target.setPrefWidth(220);
+        box.getChildren().add(new HBox(8,label,target));
+        if (expanded==layer) {
+            box.getChildren().addAll(
+                    maskSlider("Minimum light (%)",100,layer.minimum,v -> layer.minimum=v),
+                    maskSlider("Contrast (%)",300,layer.contrast,v -> layer.contrast=v),
+                    maskSlider("Smoothing radius (LEDs)",24,layer.smoothing,v -> layer.smoothing=v));
+        }
+        return box;
+    }
+
+    private HBox maskSlider(String title,int maximum,int value,java.util.function.IntConsumer change) {
+        var label=new Label(title);
+        label.setPrefWidth(190);
+        var slider=new Slider(0,maximum,value);
+        label.setLabelFor(slider);
+        slider.setBlockIncrement(1);
+        slider.setPrefWidth(220);
+        var text=new Label();
+        text.textProperty().bind(slider.valueProperty().asString("%.0f"));
+        slider.valueProperty().addListener((o,a,b) -> {
+            change.accept((int)Math.round(b.doubleValue()));
+            settings.save();
+        });
+        return new HBox(8,label,slider,text);
     }
 
     private VBox parameters(Layer layer) {

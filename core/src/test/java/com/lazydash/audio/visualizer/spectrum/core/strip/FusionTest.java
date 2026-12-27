@@ -131,4 +131,96 @@ class FusionTest {
             FusionSettings.solo=-1;
         }
     }
+
+    @Test void maskUsesMaximumChannelAndClipsSmoothingToStrip() {
+        var mask=new FusionSettings().layers[1];
+        mask.blend=FusionSettings.BRIGHTNESS_MASK;
+        mask.intensity=100;
+        var source=new StripFrame(new byte[]{0,0,0, 0,0,-1, 0,0,0, -1,0,0},null,false,0,0);
+        double[] work=new double[5], out=new double[4];
+        FusionRenderer.mask(mask,source,4,work,out);
+        assertArrayEquals(new double[]{0,1,0,1},out,1e-8);
+        mask.blend=FusionSettings.INVERSE_MASK;
+        mask.intensity=50;
+        mask.minimum=20;
+        FusionRenderer.mask(mask,source,4,work,out);
+        assertArrayEquals(new double[]{1,.6,1,.6},out,1e-8);
+        mask.intensity=100;
+        mask.minimum=0;
+        mask.smoothing=1;
+        mask.contrast=300;
+        FusionRenderer.mask(mask,source,4,work,out);
+        assertArrayEquals(new double[]{.5,1,0,.5},out,1e-8);
+    }
+
+    @Test void bindingFollowsIdAndNeverMigratesToReusedSlot() {
+        var s=new FusionSettings();
+        s.duplicate(0);
+        var mask=s.layers[2];
+        s.setBlend(mask,FusionSettings.INVERSE_MASK);
+        mask.target=s.layers[1].id;
+        mask.smoothing=12;
+        mask.contrast=135;
+        mask.minimum=15;
+        s.move(1,2);
+        String saved=s.save();
+        s=FusionSettings.current();
+        assertEquals(saved,s.save());
+        assertEquals(s.layers[3].id,s.layers[2].target);
+        s.remove(3);
+        s.add(StripRenderer.AURORA);
+        assertFalse(s.layers[2].enabled);
+        assertEquals(FusionSettings.STACK,s.layers[2].target);
+    }
+
+    @Test void maskCanHideOnlyOneLayerOrWholeStack() {
+        var s=new FusionSettings();
+        for (var layer:s.layers) layer.enabled=false;
+        var base=s.layers[1];
+        base.enabled=true;
+        base.intensity=100;
+        CoreConfig.barsColorMode=StripRenderer.FUSION;
+        var bars=List.of(new FrequencyBar(80,230));
+        s.save();
+        byte[] expected=new StripRenderer().render(bars,0).rgb();
+        assertFalse(java.util.Arrays.equals(expected,new byte[852]));
+        var top=s.layers[3];
+        top.enabled=true;
+        top.palette=2;
+        top.intensity=100;
+        top.blend=FusionSettings.NORMAL;
+        var mask=s.layers[2];
+        mask.enabled=true;
+        mask.intensity=100;
+        mask.options.set(LayerOptions.Key.TYPE,WaveType.PULSE);
+        s.setBlend(mask,FusionSettings.BRIGHTNESS_MASK);
+        mask.target=top.id;
+        s.save();
+        assertArrayEquals(expected,new StripRenderer().render(bars,0).rgb());
+        mask.target=FusionSettings.STACK;
+        s.move(2,1);
+        s.save();
+        assertArrayEquals(new byte[852],new StripRenderer().render(bars,0).rgb());
+        mask.blend=FusionSettings.INVERSE_MASK;
+        s.save();
+        try {
+            FusionSettings.solo=mask.id;
+            assertEquals(0xffffff,new StripRenderer().render(bars,0).color(0));
+        } finally {
+            FusionSettings.solo=-1;
+        }
+    }
+
+    @Test void v2LayersRetainParameters() {
+        var row=new StringBuilder("v2:7,1,82,2,-1,8");
+        var options=new LayerOptions(StripRenderer.BEAT_WAVES);
+        options.set(LayerOptions.Key.TYPE,WaveType.RIPPLE);
+        options.appendTo(row);
+        CoreConfig.fusionLayers=row.toString();
+        var layer=FusionSettings.current().layers[0];
+        assertEquals(8,layer.id);
+        assertEquals(82,layer.intensity);
+        assertEquals(WaveType.RIPPLE,layer.options.get(LayerOptions.Key.TYPE));
+        assertEquals(FusionSettings.STACK,layer.target);
+    }
 }
