@@ -73,7 +73,7 @@ public class ConfigFilePersistence {
             field.setAccessible(true);
             switch (field.getType().toString()) {
                 case "class java.lang.String":
-                    field.set(null, appProps.getProperty(field.getName()));
+                    if (appProps.containsKey(field.getName())) field.set(null, appProps.getProperty(field.getName()));
                     break;
 
                 case "int":

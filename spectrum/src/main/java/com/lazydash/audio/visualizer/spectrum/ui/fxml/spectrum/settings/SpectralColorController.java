@@ -15,6 +15,8 @@ import com.lazydash.audio.visualizer.spectrum.core.strip.SoftClip;
 import com.lazydash.audio.visualizer.spectrum.core.strip.WaveType;
 import com.lazydash.audio.visualizer.spectrum.core.strip.WaveStyle;
 import javafx.stage.FileChooser;
+import com.lazydash.audio.visualizer.spectrum.core.strip.PresetBook;
+import com.lazydash.audio.visualizer.spectrum.core.strip.PresetFile;
 import java.io.IOException;
 import java.nio.file.Files;
 import javafx.scene.canvas.Canvas;
@@ -24,6 +26,83 @@ import javafx.scene.paint.Color;
 
 public class SpectralColorController {
     public Button fusion;
+    public javafx.scene.layout.HBox fusionTools;
+    public MenuButton presetMenu;
+    public MenuItem updatePreset, renamePreset, deletePreset;
+    private final PresetBook presets = new PresetBook();
+    private boolean loadingModes;
+    private static final int FIRST_PRESET = StripRenderer.FUSION+1;
+
+    private void refreshModes() {
+        loadingModes=true;
+        try {
+            barsColor.getItems().remove(FIRST_PRESET,barsColor.getItems().size());
+            barsColor.getItems().addAll(presets.names());
+            barsColor.getSelectionModel().select(FIRST_PRESET+presets.active());
+        } finally {
+            loadingModes=false;
+        }
+        showPreset();
+    }
+
+    private void showPreset() {
+        silence.getSelectionModel().select(CoreConfig.harmonicSilence);
+        WindowProperty.paletteIndex.set(-1);
+        refresh(selectedPalette());
+        loadClip();
+        showRhythm();
+        chart.getSelectionModel().select(CoreConfig.effectChart() ? 1 : 0);
+    }
+
+    private void namePreset(boolean rename) {
+        var dialog=new TextInputDialog(rename ? presets.title() : presets.unique(presets.title()));
+        dialog.initOwner(fusion.getScene().getWindow());
+        dialog.setTitle(rename ? "Rename preset" : "Save as new preset");
+        dialog.setHeaderText("Preset name");
+        dialog.showAndWait().ifPresent(name -> {
+            try {
+                if (rename) presets.rename(name);
+                else presets.saveAs(name);
+                refreshModes();
+            } catch (IllegalArgumentException ex) {
+                fileError("Choose a unique name of 1–64 characters without vertical bars.");
+            }
+        });
+    }
+
+    public void copyPreset() { namePreset(false); }
+    public void renameCurrent() { namePreset(true); }
+    public void savePreset() { presets.update(); }
+    public void deleteCurrent() {
+        var confirm=new Alert(Alert.AlertType.CONFIRMATION,"Delete “"+presets.title()+"”?");
+        confirm.initOwner(fusion.getScene().getWindow());
+        if (confirm.showAndWait().orElse(ButtonType.CANCEL)==ButtonType.OK) {
+            presets.delete();
+            refreshModes();
+        }
+    }
+
+    public void importPreset() {
+        var file=chooser("Import Fusion preset").showOpenDialog(fusion.getScene().getWindow());
+        if (file==null) return;
+        try (var in=Files.newInputStream(file.toPath())) {
+            presets.importFile(PresetFile.read(in));
+            refreshModes();
+        } catch (IOException | SecurityException ex) {
+            fileError("Choose a valid version 1 Fusion JSON file up to 64 KiB.");
+        }
+    }
+
+    public void exportPreset() {
+        var snapshot=PresetFile.capture(presets.title());
+        var dialog=chooser("Export Fusion preset");
+        dialog.setInitialFileName(snapshot.fileName());
+        var file=dialog.showSaveDialog(fusion.getScene().getWindow());
+        if (file==null) return;
+        try { Files.write(file.toPath(),snapshot.encode()); }
+        catch (IOException | SecurityException ex) { fileError("Cannot write the Fusion preset."); }
+    }
+
 
     public void editFusion() {
         FusionDialog.show(fusion.getScene().getWindow());
@@ -318,7 +397,9 @@ public class SpectralColorController {
 
     public void initialize() {
         barsColor.getItems().addAll("Bars' height", "Music mood", "Harmonic Spectrum", "Frequency Gradient", "Aurora", "Cinematic", "Fluid", "Beat Waves", "Fusion");
-        fusion.managedProperty().bind(fusion.visibleProperty());
+        barsColor.getItems().addAll(presets.names());
+        fusionTools.managedProperty().bind(fusionTools.visibleProperty());
+        fusionTools.visibleProperty().bind(fusion.visibleProperty());
         direction.getItems().addAll("Start to end", "Center to edges", "Edges to center");
         direction.getSelectionModel().select(valid(direction, CoreConfig.gradientDirection));
         invert.setSelected(CoreConfig.gradientInverted);
@@ -331,7 +412,8 @@ public class SpectralColorController {
         moodStatus.managedProperty().bind(moodStatus.visibleProperty());
         palette.getItems().addAll(PaletteBook.current().names());
         silence.getItems().addAll("Fade to black", "Dim background", "Slow waves");
-        barsColor.getSelectionModel().select(valid(barsColor, CoreConfig.barsColorMode));
+        barsColor.getSelectionModel().select(CoreConfig.barsColorMode==StripRenderer.FUSION ?
+                FIRST_PRESET+presets.active() : valid(barsColor, CoreConfig.barsColorMode));
         preview.getSelectionModel().select(CoreConfig.roomPreview ? 1 : 0);
         palette.getSelectionModel().select(valid(palette, selectedPalette()));
         silence.getSelectionModel().select(valid(silence, CoreConfig.harmonicSilence));
@@ -354,6 +436,12 @@ public class SpectralColorController {
         chart.getSelectionModel().selectedIndexProperty().addListener((o, a, b) ->
                 CoreConfig.setEffectChart(b.intValue() == 1));
         barsColor.getSelectionModel().selectedIndexProperty().addListener((o, a, b) -> {
+            if (loadingModes || b.intValue()<0) return;
+            if (b.intValue()>=FIRST_PRESET || presets.active()>=0) {
+                presets.select(b.intValue()-FIRST_PRESET);
+                showPreset();
+                return;
+            }
             apply();
             loadClip();
             showRhythm();
@@ -413,7 +501,7 @@ public class SpectralColorController {
     private FileChooser chooser(String title) {
         FileChooser chooser = new FileChooser();
         chooser.setTitle(title);
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("LED palette (*.json)", "*.json"));
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("LED JSON (*.json)", "*.json"));
         return chooser;
     }
 
@@ -477,7 +565,7 @@ public class SpectralColorController {
         CoreConfig.harmonicSilence = silence.getSelectionModel().getSelectedIndex();
         CoreConfig.roomPreview = preview.getSelectionModel().getSelectedIndex() == 1;
         CoreConfig.showColorMapWindow = showWindowCheckBox.isSelected();
-        CoreConfig.barsColorMode = barsColor.getSelectionModel().getSelectedIndex();
+        CoreConfig.barsColorMode = Math.min(StripRenderer.FUSION,barsColor.getSelectionModel().getSelectedIndex());
         CoreConfig.gradientDirection = direction.getSelectionModel().getSelectedIndex();
         CoreConfig.gradientInverted = invert.isSelected();
         boolean frequency = CoreConfig.barsColorMode == StripRenderer.FREQUENCY;
@@ -485,10 +573,15 @@ public class SpectralColorController {
         harmonic.setVisible(StripRenderer.rgbMode(CoreConfig.barsColorMode));
         boolean mixing = CoreConfig.barsColorMode == StripRenderer.FUSION;
         fusion.setVisible(mixing);
+        updatePreset.setDisable(!presets.editable());
+        renamePreset.setDisable(!presets.editable());
+        deletePreset.setDisable(!presets.editable());
+        presetMenu.setText(!mixing || presets.active()<0 ? "Presets" :
+                presets.editable() ? "Save / manage" : "Save a copy / import");
         radius.setVisible(!mixing);
         radiusText.setVisible(!mixing);
         radiusLabel.setVisible(!mixing);
-        if (mixing && !CoreConfig.fusionLayers.startsWith(FusionSettings.VERSION))
+        if (mixing && (CoreConfig.fusionLayers==null || !CoreConfig.fusionLayers.startsWith(FusionSettings.VERSION)))
             FusionSettings.current().save();
         radiusText.setText(CoreConfig.harmonicRadius + " LEDs");
         drawPalette();

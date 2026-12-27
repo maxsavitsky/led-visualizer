@@ -296,3 +296,13 @@ Add or duplicate layers up to 12, including repeated effects. New layers copy th
 Enable Advanced blending and choose Brightness Mask or Inverse Mask on the **source** layer. The source contributes light transmission instead of color. All layers above affects the accumulated result at that row, so put the mask below its sources. A numbered target limits the mask to that layer’s contribution, even after reordering. Removing the target or turning it into a mask disables its attached masks.
 
 Solo on a mask previews transmission in grayscale on the output, including the strip. White passes all light. Black blocks it. Settings controls the minimum light, contrast around 50% and spatial averaging radius (0–24 LEDs). The layer intensity controls how strongly the mask applies. Multiple masks on one target multiply their transmission. Solo on a regular layer includes its attached masks.
+
+### Fusion presets
+
+The visualization mode list includes 12 built-in examples after Fusion and your saved presets below them. Select Fusion to return to the mix you had before trying presets. Open **Edit Fusion layers** to adjust the working mix. OK applies those settings to the current session. Before switching modes, use the adjacent menu to save your changes.
+
+- **Save as new preset** creates an independent copy of the current mix. Built-ins can be copied freely.
+- **Save changes**, **Rename** and **Delete** affect the selected user preset. Deleting a preset restores Fusion.
+- **Export JSON** writes the current mix, including edits. **Import JSON** adds and selects a copy. Duplicate names get a numeric suffix.
+
+The version 1 led-fusion file (UTF-8, up to 64 KiB) includes layer order, options, blending, mask links, silence behavior and sRGB stops for the shared, fallback and fixed palettes. Palette references are local to the file. The receiving device reuses matching gradients and keeps different colors under distinct names. Rotation schedules, mood analysis, audio capture, beat sensitivity and the room preview stay local. Solo is temporary.
