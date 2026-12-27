@@ -67,14 +67,14 @@ need no credentials.
 
 ```bash
 ./gradlew --max-workers=2 build
-./gradlew --max-workers=2 publishSnapshot
+./gradlew --max-workers=2 publishSnapshot -PlibraryVersion=1.3.0-SNAPSHOT
 # Example only. Choose a new unused version for every release.
-./gradlew --max-workers=2 publishRelease -PlibraryVersion=1.1.1
+./gradlew --max-workers=2 publishRelease -PlibraryVersion=1.2.1
 ```
 
-On Windows use `.\gradlew.bat`. The default version is
-`1.2.0-SNAPSHOT`. To test the next series set e.g.
-`-PlibraryVersion=1.2.1-SNAPSHOT` and update the snapshot version in Android.
+On Windows use `.\gradlew.bat`. The default library version is `1.2.0`, also used by Android.
+For the next development series use `-PlibraryVersion=1.3.0-SNAPSHOT`
+and opt in on Android with `-PledSnapshot=true` after publication.
 Use `publishSnapshot` only for snapshots and `publishRelease` only for stable versions.
 Each task checks all modules and uploads core before data-sender to
 `https://repo.maxsavteam.com/snapshots/` or `https://repo.maxsavteam.com/releases/`.
